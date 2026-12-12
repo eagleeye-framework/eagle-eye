@@ -575,7 +575,7 @@ bash .github/scripts/setup-runner.sh
 It builds a runner image from ghcr.io/actions/actions-runner:2.339.0 with Python,
 GitHub CLI, and libatomic1; reads the registration token through a hidden host Bash prompt and registers unattended; and starts eagle-eye-runner
 with restart-unless-stopped. Obtain the short-lived registration token from this
-repository's Settings → Actions → Runners → New self-hosted runner and enter it
+organization's Settings → Actions → Runners → New self-hosted runner and enter it
 when prompted. The script does not accept or store the token in command arguments.
 Registration credentials persist in the eagle-eye-runner-state Docker volume.
 
@@ -586,9 +586,9 @@ socket is mounted and its host group is added, so only trusted workflows should
 use this runner: jobs can control the Docker host. It does not need to join backbone.
 
 Rerunning starts an existing runner without rebuilding or registering again.
-Existing container labels and saved registration must match the repository;
+Existing container labels and saved registration must match the organization URL;
 conflicting configurations fail without replacing them. Run --help for optional
-runner name, repository URL, and workspace overrides. The optional
+runner name, registration URL, runner group, and workspace overrides. The optional
 EAGLE_EYE_RUNNER_DOCKER_SOCKET selects a different local Unix socket.
 
 ```bash
@@ -615,3 +615,13 @@ unsuccessful registration; existing registration state is preserved.
 Token-input validation passed 17 Python orchestration tests, including complete
 pasted-token delivery, CRLF handling, invalid input, and no secret leakage with
 shell tracing. Real GitHub registration was not performed locally.
+
+The bootstrap registers organization runners at https://github.com/eagleeye-framework
+by default, using an organization registration token and the Default runner group.
+EAGLE_EYE_RUNNER_URL and EAGLE_EYE_RUNNER_GROUP override those values; the older
+EAGLE_EYE_RUNNER_REPO variable remains a compatibility alias for the URL. Existing
+repository-scoped registrations are not silently replaced or repurposed.
+Workflows select [self-hosted, linux, eagle-eye] to target these labeled runners.
+In organization Settings → Actions → Runner groups, ensure the selected group's
+repository access includes eagle-eye. See [GitHub runner group access](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/manage-access).
+Organization-default and custom-group regressions passed with all 18 Python tests.

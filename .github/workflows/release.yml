@@ -22,7 +22,7 @@ jobs:
   publish:
     name: Publish verified JAR
     needs: verify
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux, eagle-eye]
     timeout-minutes: 5
     permissions:
       contents: write

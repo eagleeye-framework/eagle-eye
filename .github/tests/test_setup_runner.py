@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/setup-runner.sh'
-REPO = 'https://github.com/eagleeye-framework/eagle-eye'
+REGISTRATION_URL = 'https://github.com/eagleeye-framework'
 TOKEN = 'ABC123-full-pasted-test-token-987654321'
 
 
@@ -31,7 +31,7 @@ with open(os.environ['TEST_LOG'],'a') as f: f.write(json.dumps(args)+'\\n')
 if args[0]==os.environ.get('FAIL_COMMAND'): sys.exit(9)
 if args[0]=='info': print('linux')
 elif args[:2]==['container','inspect']: sys.exit(0 if os.environ.get('EXISTING') else 1)
-elif args[0]=='inspect': print(os.environ.get('EXISTING_REPO','https://github.com/eagleeye-framework/eagle-eye'))
+elif args[0]=='inspect': print(os.environ.get('EXISTING_REPO','https://github.com/eagleeye-framework'))
 elif args[0]=='run':
  if '--entrypoint' in args:
   entry=args[args.index('--entrypoint')+1]
@@ -74,11 +74,12 @@ elif args[0]=='run':
         registration = next(c for c in calls if './config.sh' in c)
         self.assertNotIn('--token', registration)
         self.assertIn('--unattended', registration)
+        self.assertEqual(registration[registration.index('--runnergroup')+1], 'Default')
         self.assertIn('-i', registration)
         self.assertNotIn('-it', registration)
         self.assertEqual((self.root / 'token.sha256').read_text(), hashlib.sha256(TOKEN.encode()).hexdigest())
         self.assertIn(f'Read {len(TOKEN)} characters', result.stdout)
-        self.assertEqual(registration[registration.index('--url')+1], REPO)
+        self.assertEqual(registration[registration.index('--url')+1], REGISTRATION_URL)
         start = next(c for c in calls if './run.sh' in c)
         self.assertEqual(start[start.index('--network')+1], 'host')
         self.assertIn('unless-stopped', start)
@@ -134,6 +135,14 @@ elif args[0]=='run':
         result, calls = self.run_setup(trace=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'token.sha256').read_text(), hashlib.sha256(TOKEN.encode()).hexdigest())
+
+    def test_explicit_organization_and_runner_group(self):
+        result, calls = self.run_setup(EAGLE_EYE_RUNNER_URL='https://github.com/example-org',
+                                       EAGLE_EYE_RUNNER_GROUP='Deployments')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        registration = next(c for c in calls if './config.sh' in c)
+        self.assertEqual(registration[registration.index('--url')+1], 'https://github.com/example-org')
+        self.assertEqual(registration[registration.index('--runnergroup')+1], 'Deployments')
 
 
 if __name__ == '__main__':

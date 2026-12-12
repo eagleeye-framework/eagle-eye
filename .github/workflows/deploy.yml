@@ -26,7 +26,7 @@ jobs:
   deploy:
     name: Deploy verified Eagle Eye
     needs: verify
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux, eagle-eye]
     timeout-minutes: 10
     environment: production
     steps:

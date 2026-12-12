@@ -216,3 +216,9 @@ Runner bootstrap token input uses a hidden host Bash line read and Docker stdin,
 then ACTIONS_RUNNER_INPUT_TOKEN only inside the registration process. Do not use
 the container's interactive token reader, pass tokens as arguments/Docker env, or
 print token values. Keep full-paste, CRLF, and shell-tracing regressions covered.
+
+Runner bootstrap defaults to organization registration at
+https://github.com/eagleeye-framework (not the repository URL). Use organization
+registration tokens; EAGLE_EYE_RUNNER_URL and EAGLE_EYE_RUNNER_GROUP select the scope
+and group. Workflows require self-hosted, linux, and eagle-eye labels. Organization
+runner-group access must include this repository.

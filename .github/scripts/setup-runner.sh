@@ -7,10 +7,11 @@ if [[ "${1:-}" == --help ]]; then
   cat <<'HELP'
 Usage: bash setup-runner.sh
 Run interactively on the Linux Docker host. The host Bash prompt reads a
-short-lived token from Repository Settings > Actions > Runners > New runner.
+short-lived token from Organization Settings > Actions > Runners > New runner.
 Optional environment variables:
   EAGLE_EYE_RUNNER_NAME    Container/runner name (default: eagle-eye-runner)
-  EAGLE_EYE_RUNNER_REPO    Repository URL (default: https://github.com/eagleeye-framework/eagle-eye)
+  EAGLE_EYE_RUNNER_URL     Organization URL (default: https://github.com/eagleeye-framework)
+  EAGLE_EYE_RUNNER_GROUP   Organization runner group (default: Default)
   EAGLE_EYE_RUNNER_WORK    Absolute shared workspace (default: /opt/eagle-eye-runner/_work)
 The runner controls the host Docker daemon. Use trusted repository workflows.
 HELP
@@ -22,7 +23,8 @@ if (( $# != 0 )); then
 fi
 
 runner_name="${EAGLE_EYE_RUNNER_NAME:-eagle-eye-runner}"
-repository="${EAGLE_EYE_RUNNER_REPO:-https://github.com/eagleeye-framework/eagle-eye}"
+registration_url="${EAGLE_EYE_RUNNER_URL:-${EAGLE_EYE_RUNNER_REPO:-https://github.com/eagleeye-framework}}"
+runner_group="${EAGLE_EYE_RUNNER_GROUP:-Default}"
 work_dir="${EAGLE_EYE_RUNNER_WORK:-/opt/eagle-eye-runner/_work}"
 docker_socket="${EAGLE_EYE_RUNNER_DOCKER_SOCKET:-/var/run/docker.sock}"
 state_volume="${runner_name}-state"
@@ -37,10 +39,11 @@ export DOCKER_HOST="unix://$docker_socket"
 unset DOCKER_CONTEXT
 [[ "$(docker info --format '{{.OSType}}')" == linux ]] || { printf 'A Linux Docker daemon is required.\n' >&2; exit 1; }
 
+# Retain the legacy label name for existing runners; its value is the registration URL.
 if docker container inspect "$runner_name" > /dev/null 2>&1; then
-  registered_repo=$(docker inspect --format '{{ index .Config.Labels "com.osint.runner.repository" }}' "$runner_name")
-  [[ "$registered_repo" == "$repository" ]] || {
-    printf 'Container name is already in use by another configuration; choose EAGLE_EYE_RUNNER_NAME.\n' >&2; exit 1;
+  registered_url=$(docker inspect --format '{{ index .Config.Labels "com.osint.runner.repository" }}' "$runner_name")
+  [[ "$registered_url" == "$registration_url" ]] || {
+    printf 'Container name is already in use by another registration scope; choose EAGLE_EYE_RUNNER_NAME.\n' >&2; exit 1;
   }
   docker start "$runner_name"
   printf 'Existing runner started. Inspect with: docker logs -f %s\n' "$runner_name"
@@ -72,7 +75,7 @@ mounts=(--mount "type=volume,src=$state_volume,dst=/home/runner"
 
 if docker run --rm "${mounts[@]}" --entrypoint test "$image" -f /home/runner/.runner; then
   docker run --rm "${mounts[@]}" --entrypoint python3 "$image" -c \
-    'import json,sys; data=json.load(open("/home/runner/.runner")); sys.exit(0 if data.get("gitHubUrl", "").rstrip("/") == sys.argv[1].rstrip("/") else "Runner state belongs to another repository; choose a different runner name.")' "$repository"
+    'import json,sys; data=json.load(open("/home/runner/.runner")); sys.exit(0 if data.get("gitHubUrl", "").rstrip("/") == sys.argv[1].rstrip("/") else "Runner state belongs to another organization/repository; choose a different runner name.")' "$registration_url"
 else
   printf 'Paste the short-lived GitHub registration token and press Enter.\n'
   if ! IFS= read -r -s -p 'Registration token (hidden): ' runner_token; then
@@ -90,13 +93,13 @@ else
     --entrypoint bash "$image" -c \
     'set -euo pipefail; IFS= read -r ACTIONS_RUNNER_INPUT_TOKEN; export ACTIONS_RUNNER_INPUT_TOKEN; exec "$@"' \
     -- ./config.sh --unattended \
-    --url "$repository" --name "$runner_name" --labels eagle-eye --work "$work_dir"
+    --url "$registration_url" --name "$runner_name" --labels eagle-eye --runnergroup "$runner_group" --work "$work_dir"
   unset runner_token
 fi
 
 docker run --detach --name "$runner_name" --restart unless-stopped --init \
   --network host --group-add "$(stat -c '%g' "$docker_socket")" \
-  --label "com.osint.runner.repository=$repository" \
+  --label "com.osint.runner.repository=$registration_url" \
   --mount "type=bind,src=$docker_socket,dst=/var/run/docker.sock" \
   "${mounts[@]}" "$image" ./run.sh
 printf 'Runner container started. Inspect with: docker logs -f %s\n' "$runner_name"
