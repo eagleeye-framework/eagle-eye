@@ -29,7 +29,7 @@ jobs:
         ports:
           - 27017/tcp
         options: >-
-          --health-cmd 'mongosh --quiet --eval "quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)"'
+          --health-cmd "mongosh --quiet --eval 'quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)'"
           --health-interval 10s --health-timeout 5s --health-retries 10
     steps:
       - name: Check out source
