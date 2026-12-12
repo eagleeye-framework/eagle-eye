@@ -17,7 +17,9 @@
 ## Build and run
 
 Use JDK 27 (selected patch: 27.0.1.1); set `JAVA_HOME` and `PATH` accordingly.
-The wrapper supplies Maven 3.10.3. Do not silently downgrade Java or Maven to
+The wrapper supplies Maven 3.9.16 for compatibility with the current IntelliJ
+Maven importer; see README.md for the ProjectUtils error on Maven 3.10.3.
+Do not silently downgrade Java or Maven to
 match an installed tool. IDE project SDK and Maven runner must also use JDK 27.
 
 ```bash
