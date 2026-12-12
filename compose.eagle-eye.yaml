@@ -8,11 +8,11 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
-      EAGLE_EYE_RAW_ITEM_TOPIC: ${EAGLE_EYE_RAW_ITEM_TOPIC:-eagle-eye.raw-items}
+      #KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+      #EAGLE_EYE_RAW_ITEM_TOPIC: ${EAGLE_EYE_RAW_ITEM_TOPIC:-eagle-eye.raw-items}
       ALLNEWS_API_BASE_URL: ${ALLNEWS_API_BASE_URL:-https://api.allnewsapi.com}
       ALLNEWS_API_KEY: ${ALLNEWS_API_KEY:-}
-      MONGODB_URI: ${MONGODB_URI:-mongodb://localhost:27017/eagle_eye}
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/eagle_eye}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
     mem_limit: 512m
     read_only: true
@@ -20,3 +20,10 @@ services:
       - /tmp:size=64m,mode=1777
     cap_drop:
       - ALL
+    networks:
+      - backbone
+
+networks:
+  backbone:
+    name: backbone
+    external: true

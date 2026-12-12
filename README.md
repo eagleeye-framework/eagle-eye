@@ -99,6 +99,7 @@ Release information checked on 2026-12-12:
 | Build Helper Maven Plugin | 3.6.2, Boot-managed | [Official plugin documentation](https://www.mojohaus.org/build-helper-maven-plugin/), [Maven Central](https://central.sonatype.com/artifact/org.codehaus.mojo/build-helper-maven-plugin/3.6.2) |
 | Container build / runtime | Temurin `27.0.1.1_4-jdk-resolute` / `27.0.1.1_4-jre-resolute` | [Official image tags](https://github.com/docker-library/official-images/blob/master/library/eclipse-temurin) |
 | Bundled Kafka broker | 4.4.0 | [Official release and Docker image](https://kafka.apache.org/downloads/), [single-node example](https://github.com/apache/kafka/blob/4.4.0/docker/examples/docker-compose-files/single-node/plaintext/docker-compose.yml) |
+| Bundled MongoDB server | 9.0.9, `mongo:9.0.9-resolute` | [Official image tags](https://github.com/docker-library/official-images/blob/master/library/mongo), [Java driver 5.13 compatibility](https://www.mongodb.com/docs/drivers/compatibility/?driver-language=java&java-driver-framework=java-sync) |
 
 [Boot 4.2.0 supports Java through 27 and Maven 3.6.3 or later](https://docs.spring.io/spring-boot/system-requirements.html).
 [Maven 3.9 requires Java 8 or later](https://maven.apache.org/download.cgi).
@@ -307,9 +308,10 @@ Docker access is unavailable in this session. No authenticated upstream call was
 
 The listener's persistence TODO remains for the owner: creating the document and
 repository does not automatically save HTTP responses. The existing retry delay
-also does not schedule hourly polling. No deduplication, expiry, automatic indexes,
-or Mongo server provisioning is added. Set `MONGODB_URI` to a reachable MongoDB
-server; from a container, localhost addresses that container, not the host.
+also does not schedule hourly polling. No deduplication, expiry, or automatic indexes
+are added. The general Compose stack supplies MongoDB at `mongo:27017`; otherwise
+set `MONGODB_URI` to a reachable server. From a container, localhost addresses that
+container, not the host.
 
 Run the optional real-Mongo repository check against a dedicated test database:
 
@@ -384,9 +386,12 @@ and removed.
 ## Container deployment
 
 Use Docker Engine with Docker Compose 2.20 or newer. `compose.yaml` is the complete
-stack: it includes `compose.eagle-eye.yaml` and adds a persistent, single-node
-Kafka broker in KRaft mode. `compose.eagle-eye.yaml` runs Eagle Eye alone for use
-with an existing broker. The Dockerfile builds with the selected JDK and Maven
+stack: it includes `compose.eagle-eye.yaml` and adds MongoDB with a persistent
+`mongo-data` volume and a `mongosh` ping health check. Kafka's planned service and
+volume are retained as comments and do not start. `compose.eagle-eye.yaml` runs
+Eagle Eye alone with an existing MongoDB server. Both deployments use the shared
+external Docker network named `backbone`; its declaration lives in the application
+Compose file and is imported by the general stack. The Dockerfile builds with the selected JDK and Maven
 Wrapper, runs `verify`, and packages the service on the matching JRE as a non-root
 user. The Docker build context includes the build files, source tree, and the
 contract, sample, and tooling required for generation and its regression tests.
@@ -398,19 +403,29 @@ build context. On a new deployment host:
 ```bash
 [ -f .env ] || cp .env.example .env
 chmod 600 .env
-docker run --rm apache/kafka:4.4.0 /opt/kafka/bin/kafka-storage.sh random-uuid
 ```
 
-Set `KAFKA_CLUSTER_ID` in `.env` to that generated value before the first full-stack
-start. Keep the ID unchanged while reusing the Kafka data volume.
+Create the shared network once if it does not already exist:
+
+```bash
+docker network create backbone
+```
+
+The container default and `.env.example` use
+`MONGODB_URI=mongodb://mongo:27017/eagle_eye`. Existing host-specific `.env` values
+are preserved; change an old localhost URI to the bundled service address when
+using the general stack. MongoDB has no host-published port or configured authentication;
+access is through backbone. Use your own credential-bearing URI for an authenticated
+external MongoDB deployment. Java startup outside Docker retains its localhost default.
 
 | Deployment variable | Purpose |
 | --- | --- |
-| `COMPOSE_PROJECT_NAME` | Names the Compose project and its network/volume resources |
+| `COMPOSE_PROJECT_NAME` | Names the Compose project and persistent volumes; backbone has a fixed shared name |
 | `EAGLE_EYE_IMAGE` | Local image tag, or a versioned registry tag/digest for remote deployment |
-| `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` for the bundled broker; a reachable address for an external broker |
-| `EAGLE_EYE_RAW_ITEM_TOPIC` | Planned internal raw-item topic name |
-| `KAFKA_CLUSTER_ID` | Required by the bundled broker; generated once for its data volume |
+| `MONGODB_URI` | Bundled `mongo:27017/eagle_eye`, or a reachable external MongoDB URI |
+| `KAFKA_BOOTSTRAP_SERVERS` | Reserved for future Kafka; application forwarding is commented out |
+| `EAGLE_EYE_RAW_ITEM_TOPIC` | Planned internal raw-item topic name; application forwarding is commented out |
+| `KAFKA_CLUSTER_ID` | Unused while Kafka is commented out; required only when enabling its service |
 
 Validate and start the complete stack from the repository root:
 
@@ -421,7 +436,8 @@ docker compose --env-file .env ps
 docker compose --env-file .env logs -f eagle-eye
 ```
 
-For application-only deployment, first set the external bootstrap address in `.env`:
+For application-only deployment, first set a reachable external `MONGODB_URI` in `.env`
+and ensure that MongoDB is reachable from backbone:
 
 ```bash
 docker compose --env-file .env -f compose.eagle-eye.yaml config --quiet
@@ -434,18 +450,19 @@ its versioned tag or digest, run `docker compose --env-file .env pull`, then use
 to both commands for application-only deployment. Supply the remote host's `.env`
 separately from Git; do not put registry credentials in the Compose files.
 
-Kafka's listeners are available only on the Compose network; no host ports are
-published. The application currently has no HTTP server and publishes no ports.
-Kafka data survives `docker compose --env-file .env down` in the named volume;
-`down -v` deletes it. This is a single-broker deployment, without high availability.
-Topic auto-creation is disabled, and these files provision no raw-item topic.
-Ingestion and Kafka handoff still await their implementation tasks.
+No database host port is published. The application currently has no HTTP server
+and publishes no ports. MongoDB data survives `docker compose --env-file .env down`
+in the named volume; `down -v` deletes it. The external backbone network is not
+created or removed by Compose. This is a standalone MongoDB deployment.
+When Kafka is implemented, uncomment its service and volume and the application
+settings, generate KAFKA_CLUSTER_ID once, and preserve it with the Kafka data volume.
+Topic auto-creation remains disabled; these files provision no raw-item topic.
 
-Validation on 2026-12-12 used Docker's `default` context: both Compose configurations
-passed `config --quiet`, the image build passed Maven `verify` on JDK 27, standalone
-startup succeeded without Kafka, and the complete stack reached a healthy Kafka
-broker with Eagle Eye running. Temporary validation containers and their Kafka
-data volume were removed afterward. No remote host was deployed.
+For the backbone/MongoDB change, both Compose configurations passed `config --quiet`.
+Rendered configuration checks verify the active service set, shared network,
+MongoDB volume, health check, and absence of host ports. Container startup was not
+verified because Docker daemon access is denied in this session. Earlier build and
+Kafka startup checks predate this change. No remote host was deployed.
 
 ## Planned data flow and first implementation step
 
