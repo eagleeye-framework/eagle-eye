@@ -405,8 +405,8 @@ and use `up -d --no-build` with the same file flag. Supply `.env` outside Git.
 
 The general `compose.yaml` is host-local and ignored by Git; it is not included in
 fresh clones. On this host it includes the application manifest, persistent MongoDB,
-and Apache APISIX on backbone. Its APISIX configuration under `.local/apisix/` is
-also ignored. Validate this optional local stack with
+and Apache APISIX on backbone. APISIX runtime settings and routes are embedded
+in that same Compose file through inline configs; no separate gateway files are needed. Validate this optional local stack with
 `docker compose --env-file .env config --quiet` before starting it.
 
 Local APISIX uses pinned `apache/apisix:3.21.0-debian`, verified against the
@@ -415,7 +415,7 @@ Local APISIX uses pinned `apache/apisix:3.21.0-debian`, verified against the
 [file-driven standalone mode](https://apisix.apache.org/docs/apisix/deployment-modes/)
 without etcd or an Admin API, and publishes HTTP port 9080. The local GET /api/feeds
 route forwards query parameters unchanged to eagle-eye:8080. Other paths and
-methods remain unrouted. Edit `.local/apisix/apisix.yaml`
+methods remain unrouted. Edit configs.apisix-routes.content in the local compose.yaml
 when adding routes, preserving the required `#END` marker.
 
 The local MongoDB service has a persistent mongo-data volume and ping health check,
@@ -679,35 +679,51 @@ was made during development.
 
 ## Local APISIX city-feed route
 
-The ignored .local/apisix/apisix.yaml now contains this route:
+The ignored general compose.yaml contains both APISIX runtime settings and routes
+under top-level configs.apisix-runtime.content and configs.apisix-routes.content.
+The service mounts those inline configs at the paths APISIX expects internally;
+there are no separate host-side configuration files. Inline content requires
+[Docker Compose 2.23.1 or newer](https://docs.docker.com/reference/compose-file/configs/).
+
+The route configuration inside the same Compose file is:
 
 ```yaml
-routes:
-  - id: eagle-eye-city-feeds
-    uri: /api/feeds
-    methods:
-      - GET
-    upstream:
-      type: roundrobin
-      nodes:
-        "eagle-eye:8080": 1
-#END
+configs:
+  apisix-routes:
+    content: |
+      routes:
+        - id: eagle-eye-city-feeds
+          uri: /api/feeds
+          methods:
+            - GET
+          upstream:
+            type: roundrobin
+            nodes:
+              "eagle-eye:8080": 1
+      #END
 ```
 
-This file is intentionally not committed or deployed by CI. Copy its contents to
-that path on the remote Docker host; the application and APISIX must both join
-backbone. Keep the #END marker. If APISIX is not already running, start only that
-service with `docker compose --env-file .env up -d apisix` using the host-local
-manifest. No upstream path rewrite is needed; query parameters reach FeedController.
-
-On the Docker host, test through the gateway:
+This is an excerpt; keep the existing inline apisix-runtime config and the service's
+configs references. The general Compose file is intentionally ignored and is not
+deployed by CI. Copy the updated compose.yaml to the remote host. The application
+and gateway must both join backbone. Recreate only APISIX to apply the config mounts:
 
 ```bash
-curl --fail-with-body --get 'http://localhost:9080/api/feeds'   --data-urlencode 'nationId=pl'   --data-urlencode 'regionId=slaskie'   --data-urlencode 'cityId=katowice'
+docker compose --env-file .env config --quiet
+docker compose --env-file .env up -d --force-recreate apisix
 ```
 
-A successful empty feed is HTTP 200 with []; missing required IDs return 400.
-From another machine, replace localhost with the remote host address. Collection
-must be enabled with a target and allowed to reach a cron firing before newly
-acquired history appears. Configuration/YAML checks passed locally; gateway
-startup and a real gateway-to-Mongo request remain unverified without Docker access.
+Then test on the remote Docker host:
+
+```bash
+curl --fail-with-body --get 'http://localhost:9080/api/feeds' \
+  --data-urlencode 'nationId=pl' \
+  --data-urlencode 'regionId=slaskie' \
+  --data-urlencode 'cityId=katowice'
+```
+
+Query parameters are forwarded unchanged. A successful empty feed is HTTP 200 with
+[]; missing required IDs return 400. From another machine, replace localhost with
+the remote host address. Newly acquired history appears after scheduled collection
+is enabled with targets and reaches a cron firing. Rendered Compose and inline YAML
+checks passed; live gateway traffic remains unverified without Docker daemon access.

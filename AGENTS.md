@@ -25,7 +25,8 @@
   backbone; Dockerfile uses the Maven Wrapper and selected JDK/JRE.
 - `compose.yaml`: host-local general stack, ignored by Git and absent from fresh
   clones. This host's stack includes Eagle Eye, MongoDB, and standalone APISIX;
-  Kafka is commented out. `.local/apisix/` holds ignored host-local gateway config.
+  Kafka is commented out. APISIX runtime settings and routes are inline configs
+  inside that same general Compose file; do not create separate host config files.
   Never stage either the general manifest or `.local/`.
 - `.env.example`: committed deployment template. `.env`: host-specific, ignored by
   Git and excluded from the Docker build context. Never stage it or force-add it.
@@ -243,6 +244,7 @@ runner-group access must include this repository.
 - HTTP/Mongo integration tests explicitly disable collection. Add scheduler behavior
   regressions in FeedCollectionJobTest; avoid live provider requests in tests.
 
-The ignored .local/apisix/apisix.yaml routes GET /api/feeds to eagle-eye:8080 on
-backbone, preserving query parameters. Keep #END and existing unrelated routes.
-Its remote copy is managed separately from Git/CI; document changes in README.
+The ignored general compose.yaml embeds APISIX runtime and route configuration
+using top-level configs with inline content (Compose 2.23.1+). GET /api/feeds routes
+to eagle-eye:8080 on backbone, preserving query parameters. Keep #END and unrelated
+routes; do not create separate APISIX files. Its remote copy is managed outside Git/CI.
