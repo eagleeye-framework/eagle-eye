@@ -18,3 +18,9 @@ eagle-eye:
   allnewsapi:
     base-url: ${ALLNEWS_API_BASE_URL:https://api.allnewsapi.com}
     api-key: ${ALLNEWS_API_KEY:}
+  collection:
+    enabled: ${EAGLE_EYE_COLLECTION_ENABLED:false}
+    cron: ${EAGLE_EYE_COLLECTION_CRON:0 0 * * * *}
+    zone: ${EAGLE_EYE_COLLECTION_ZONE:UTC}
+    timeout: ${EAGLE_EYE_COLLECTION_TIMEOUT:PT5M}
+    targets: []

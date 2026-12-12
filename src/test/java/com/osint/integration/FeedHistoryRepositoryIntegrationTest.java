@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "EAGLE_EYE_TEST_MONGODB_URI", matches = ".+")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "eagle-eye.allnewsapi.api-key=")
+        properties = {"eagle-eye.allnewsapi.api-key=", "eagle-eye.collection.enabled=false"})
 class FeedHistoryRepositoryIntegrationTest {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 

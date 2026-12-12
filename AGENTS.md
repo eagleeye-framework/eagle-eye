@@ -155,7 +155,7 @@ entries; automatic acquisition and retention policies remain unimplemented. The 
 EAGLE_EYE_TEST_MONGODB_URI and deletes only records it created.
 
 Beyond the assigned AllNewsAPI request wiring, leave other HTTP/RSS/social clients,
-scheduling, polling, webhook handlers, upstream
+additional scheduling/polling behavior, webhook handlers, upstream
 subscriptions, source discovery, parsing, geographic filtering, normalization,
 deduplication, credibility scoring, AI enrichment, Kafka publishing/consumption,
 topic provisioning, persistence orchestration, additional public endpoints, and SSE for the owner.
@@ -222,3 +222,27 @@ https://github.com/eagleeye-framework (not the repository URL). Use organization
 registration tokens; EAGLE_EYE_RUNNER_URL and EAGLE_EYE_RUNNER_GROUP select the scope
 and group. Workflows require self-hosted, linux, and eagle-eye labels. Organization
 runner-group access must include this repository.
+
+## Scheduled collection
+
+- com.osint.ingestion.FeedCollectionConfiguration enables scheduling only when
+  eagle-eye.collection.enabled=true; startup defaults remain credential-free and
+  make no upstream requests. FeedCollectionProperties binds cron, zone, timeout,
+  and targets and validates enabled configuration.
+- FeedCollectionJob has the no-argument @Scheduled method. Keep parameterized
+  FeedListener methods unscheduled. Return Mono.defer so Spring subscriptions run
+  fresh acquisition and persistence on each firing.
+- Defaults: disabled, hourly `0 0 * * * *`, UTC, five-minute per-target timeout,
+  empty targets. Compose forwards scalar settings plus SPRING_APPLICATION_JSON for
+  target configuration. The ignored local general stack imports the app manifest.
+- Process targets sequentially. The overlap guard is per JVM, cleared on completion,
+  failure, or cancellation. Do not claim distributed locking across replicas.
+- Failures/timeouts must not block later targets or future firings; never log HTTP
+  exception messages containing API keys. First-page acquisition and OFFICIAL/API
+  labels remain as implemented by the listener; do not infer event locations.
+- HTTP/Mongo integration tests explicitly disable collection. Add scheduler behavior
+  regressions in FeedCollectionJobTest; avoid live provider requests in tests.
+
+The ignored .local/apisix/apisix.yaml routes GET /api/feeds to eagle-eye:8080 on
+backbone, preserving query parameters. Keep #END and existing unrelated routes.
+Its remote copy is managed separately from Git/CI; document changes in README.

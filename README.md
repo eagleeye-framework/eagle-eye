@@ -305,8 +305,7 @@ Earlier real-Mongo validation predates requestedArea. The updated integration te
 including same-city-ID isolation across nations, was compiled but not rerun because
 Docker access is unavailable in this session. No authenticated upstream call was made.
 
-The listener saves on explicit subscription to feedsUpdate. The existing retry delay
-also does not schedule hourly polling. No deduplication, expiry, or automatic indexes
+The listener saves on explicit subscription to feedsUpdate. The listener retry delay is separate from the opt-in collection schedule described below. No deduplication, expiry, or automatic indexes
 are added. The general Compose stack supplies MongoDB at `mongo:27017`; otherwise
 set `MONGODB_URI` to a reachable server. From a container, localhost addresses that
 container, not the host.
@@ -414,9 +413,9 @@ Local APISIX uses pinned `apache/apisix:3.21.0-debian`, verified against the
 [official image tags](https://hub.docker.com/r/apache/apisix/tags) and
 [release downloads](https://apisix.apache.org/downloads/). It runs in
 [file-driven standalone mode](https://apisix.apache.org/docs/apisix/deployment-modes/)
-without etcd or an Admin API, and publishes HTTP port 9080. Routes are empty;
-requests receive a route-not-found response until real routes are configured.
-Eagle Eye now listens on container port 8080; a gateway route can target eagle-eye:8080. Edit `.local/apisix/apisix.yaml`
+without etcd or an Admin API, and publishes HTTP port 9080. The local GET /api/feeds
+route forwards query parameters unchanged to eagle-eye:8080. Other paths and
+methods remain unrouted. Edit `.local/apisix/apisix.yaml`
 when adding routes, preserving the required `#END` marker.
 
 The local MongoDB service has a persistent mongo-data volume and ping health check,
@@ -493,8 +492,7 @@ The broader ingestion flow remains planned work:
 4. Persistence orchestration, public APIs, and dashboard updates over SSE will be implemented
    separately. Kafka Streams and Spring Cloud Stream are outside this scaffold.
 
-The next implementation step is to choose how explicit collection requests will be triggered
-within the provider's access and delivery limits. Polling,
+Scheduled collection can now trigger explicit requests within the provider's access and delivery limits; pagination and internal Kafka publication remain separate tasks. Polling,
 application processing, and internal publication remain separate tasks.
 
 ## City history API
@@ -625,3 +623,91 @@ Workflows select [self-hosted, linux, eagle-eye] to target these labeled runners
 In organization Settings → Actions → Runner groups, ensure the selected group's
 repository access includes eagle-eye. See [GitHub runner group access](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/manage-access).
 Organization-default and custom-group regressions passed with all 18 Python tests.
+
+## Scheduled collection
+
+FeedCollectionJob is the no-argument reactive scheduled entry point. The parameterized
+FeedListener methods remain callable and have no scheduling annotations. Spring
+subscribes to a deferred publisher for each cron firing; mapping and persistence
+are included in that subscription. See [Spring reactive scheduling](https://docs.spring.io/spring-framework/reference/integration/scheduling.html#scheduling-annotation-support-scheduled-reactive).
+
+Collection is disabled by default, with an empty target list and no startup fetch.
+When enabled, it defaults to `0 0 * * * *` (hourly on the hour) in UTC. Spring cron
+has six fields, including seconds. To run twice daily at midnight and noon, use
+`0 0 0,12 * * *`. `-` disables cron firings; the enabled flag can disable the whole
+scheduler configuration. EAGLE_EYE_COLLECTION_ZONE can be Europe/Warsaw if desired.
+
+For the Docker deployment, set these values in the ignored server env file. Replace
+the target IDs/search expression with your chosen area and supply ALLNEWS_API_KEY:
+
+```dotenv
+EAGLE_EYE_COLLECTION_ENABLED=true
+EAGLE_EYE_COLLECTION_CRON=0 0 * * * *
+EAGLE_EYE_COLLECTION_ZONE=UTC
+EAGLE_EYE_COLLECTION_TIMEOUT=PT5M
+SPRING_APPLICATION_JSON={"eagle-eye":{"collection":{"targets":[{"requestedArea":{"scope":"CITY","nationId":"pl","regionId":"slaskie","cityId":"katowice"},"query":"Katowice"}]}}}
+```
+
+Compose forwards these variables to the application. For a JVM started outside
+Docker, export SPRING_APPLICATION_JSON as a real environment variable or configure
+`eagle-eye.collection.targets` through an external Spring YAML file; importing an
+.env properties file alone does not provide Spring's early JSON environment setup.
+Enabled collection fails startup when the key is blank, targets are empty, required
+area IDs/query are missing, or schedule/zone/timeout settings are invalid. CITY
+requires nation, region, and city IDs; REGION requires nation and region; NATION
+requires nation. Search context never establishes an event location.
+
+The job processes targets sequentially and skips cron firings while a prior run
+is active in the same application instance. Run a single scheduled instance unless
+cross-instance coordination is added later. Each target has a configurable timeout
+(default five minutes), including HTTP retries and persistence. Errors/timeouts
+are logged without credential-bearing exception messages; later targets and future
+firings continue. Cancelling a run releases its overlap guard. A timed-out save can
+leave partial history because batch writes are not transactional.
+
+The first collection occurs at the next cron firing, not immediately on startup.
+Each target fetches only the first provider response page and uses its default page
+size; this does not guarantee complete hourly coverage. Existing API queries read
+those stored observations independently. No host cron, ingestion endpoint, Kafka
+publication, or automatic topic provisioning is added.
+
+Scheduler validation covers default-disabled startup, live Spring registration and
+configuration binding, missing credentials/targets, fresh subscriptions, overlap,
+failures, timeouts, and cancellation. The integration test explicitly disables
+collection so it cannot make unintended upstream calls. No live scheduled request
+was made during development.
+
+## Local APISIX city-feed route
+
+The ignored .local/apisix/apisix.yaml now contains this route:
+
+```yaml
+routes:
+  - id: eagle-eye-city-feeds
+    uri: /api/feeds
+    methods:
+      - GET
+    upstream:
+      type: roundrobin
+      nodes:
+        "eagle-eye:8080": 1
+#END
+```
+
+This file is intentionally not committed or deployed by CI. Copy its contents to
+that path on the remote Docker host; the application and APISIX must both join
+backbone. Keep the #END marker. If APISIX is not already running, start only that
+service with `docker compose --env-file .env up -d apisix` using the host-local
+manifest. No upstream path rewrite is needed; query parameters reach FeedController.
+
+On the Docker host, test through the gateway:
+
+```bash
+curl --fail-with-body --get 'http://localhost:9080/api/feeds'   --data-urlencode 'nationId=pl'   --data-urlencode 'regionId=slaskie'   --data-urlencode 'cityId=katowice'
+```
+
+A successful empty feed is HTTP 200 with []; missing required IDs return 400.
+From another machine, replace localhost with the remote host address. Collection
+must be enabled with a target and allowed to reach a cron firing before newly
+acquired history appears. Configuration/YAML checks passed locally; gateway
+startup and a real gateway-to-Mongo request remain unverified without Docker access.
