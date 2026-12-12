@@ -248,3 +248,8 @@ The ignored general compose.yaml embeds APISIX runtime and route configuration
 using top-level configs with inline content (Compose 2.23.1+). GET /api/feeds routes
 to eagle-eye:8080 on backbone, preserving query parameters. Keep #END and unrelated
 routes; do not create separate APISIX files. Its remote copy is managed outside Git/CI.
+
+The setup-java Temurin selector for the pinned OpenJDK 27.0.1.1+4 build is
+27.0.1+100000004 (Adoptium API notation). Do not use the four-component 27.0.1.1
+input: the action normalizes it to the unavailable 27.0.1+1. Keep the actual JDK,
+compiler release, and Dockerfile versions aligned when changing this selector.

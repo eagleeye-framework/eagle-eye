@@ -727,3 +727,11 @@ Query parameters are forwarded unchanged. A successful empty feed is HTTP 200 wi
 the remote host address. Newly acquired history appears after scheduled collection
 is enabled with targets and reaches a cron firing. Rendered Compose and inline YAML
 checks passed; live gateway traffic remains unverified without Docker daemon access.
+
+CI selects the pinned Temurin 27.0.1.1+4 release using setup-java's exact Adoptium
+API version `27.0.1+100000004`. Passing `27.0.1.1` was normalized to `27.0.1+1`,
+which does not exist in the provider inventory. This changes only the action's
+selector notation, not the Java release or Docker image versions. The stable
+[Temurin release tag](https://github.com/adoptium/temurin27-binaries/releases/tag/jdk-27.0.1.1%2B4)
+confirms the selected patch/build; the action's available-version inventory lists
+the encoded API version. A missing Maven cache is informational on a first run.
