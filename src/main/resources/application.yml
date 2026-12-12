@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: eagle-eye
+  main:
+    keep-alive: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    admin:
+      auto-create: false
+
+eagle-eye:
+  raw-item-topic: ${EAGLE_EYE_RAW_ITEM_TOPIC:eagle-eye.raw-items}
+  sources: []
