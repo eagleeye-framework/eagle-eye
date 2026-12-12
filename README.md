@@ -237,7 +237,7 @@ name alone as a globally unique ID.
 `q=Katowice&attributes=title,description,content`. It does not send `city`, internal
 IDs, or `requestedArea`, and does not infer publisher-country or region filters
 from the selected area. The existing provider DTO can still be constructed directly
-for advanced provider filters. The listener accepts only that provider DTO.
+for advanced provider filters. The listener accepts FeedSearchRequest, or a provider DTO plus RequestedArea for advanced filters.
 The requested area is stored alongside each article as search context: collecting
 an article during a Katowice search does not establish that its event happened there.
 Publisher geography and optional AI place mentions remain upstream metadata;
@@ -268,7 +268,7 @@ location. It has no Mongo annotations or source-configuration fields. No endpoin
 is added by the DTO itself; FeedController exposes the city lookup.
 
 Inject `com.osint.mapper.FeedMapper` into the service that orchestrates ingestion.
-For each article in the listener's `AllNewsApiSearchResponse.articles()`, call
+For a provider response page, call the batch mapper, or map an individual article with
 `feedMapper.toHistory(article, collectedAt, channel, publisherClassification, request.requestedArea())`.
 Supply a collection `Instant` and independent metadata; leave undetermined values
 null. The mapper leaves the Mongo ID null for a new observation and retains the
@@ -539,5 +539,20 @@ release; creating a tag does not deploy it.
 Local workflow validation: actionlint and Bash syntax checks, seven deployment
 orchestration tests, and focused Java controller/mapper checks. Full Maven execution
 and real HTTP/Mongo integration still require the runner environment; the local
-Maven cache lacks build dependencies and Docker daemon access is denied. An
-in-progress owner edit in FeedListener is kept separate from these changes.
+Maven cache lacks build dependencies and Docker daemon access is denied. The completed listener is included in the Java checks.
+
+FeedListener now returns Mono<List<FeedHistoryEntry>>. Its FeedSearchRequest overload
+uses the request mapper for q; its provider-request overload also takes RequestedArea.
+After a successful response it maps all articles with one collection Instant,
+SourceChannel.API, null publisher classification, and the supplied search context.
+It neither saves entries nor follows nextPage. Example:
+
+```java
+listener.feedsUpdate(new FeedSearchRequest(area, "Katowice"));
+```
+
+Final focused validation compiled production/test Java on JDK 27 and ran 13 unit
+regression methods through a direct runner. Seven deployment tests, actionlint,
+Bash syntax, and the application Compose check passed. Full Maven verification
+remains blocked by missing frontend-plugin dependencies in the local cache;
+real HTTP/Mongo integration is configured in CI but was not run locally.

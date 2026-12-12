@@ -14,6 +14,12 @@ import java.util.stream.Collectors;
 import com.osint.allnewsapi.AllNewsApiProperties;
 import com.osint.ingestion.FeedListener;
 import com.osint.model.AllNewsApiSearchRequest;
+import com.osint.model.FeedSearchRequest;
+import com.osint.model.RequestedArea;
+import com.osint.mapper.FeedMapper;
+import com.osint.source.GeographicScope;
+import com.osint.source.SourceChannel;
+import org.mapstruct.factory.Mappers;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.reactive.function.client.ClientRequest;
@@ -35,16 +41,26 @@ class FeedListenerTest {
                     .header("Content-Type", "application/json").body(json).build());
         });
         var properties = new AllNewsApiProperties(URI.create("https://api.allnewsapi.com"), "test+key&x=1");
-        var listener = new FeedListener(builder, properties, JsonMapper.builder().build());
+        var listener = new FeedListener(builder, properties, JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class));
         var query = "\"artificial intelligence\" AND Łódź +x&y=1";
         var request = AllNewsApiSearchRequest.builder().apiKey("ignored-request-key")
                 .q(query).lang("en").country("us").max(10).content(false)
                 .sortBy("publishedAt").aiEntityType("PERSON,LOC").build();
 
-        var response = listener.feedsUpdate(request).block(Duration.ofSeconds(5));
+        var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", "katowice");
+        var response = listener.feedsUpdate(request, area).block(Duration.ofSeconds(5));
 
         assertNotNull(response);
-        assertEquals(10, response.articles().size());
+        assertEquals(10, response.size());
+        for (var entry : response) {
+            assertEquals(area, entry.requestedArea());
+            assertEquals(SourceChannel.API, entry.channel());
+            assertNull(entry.id());
+            assertNull(entry.publisherClassification());
+            assertNotNull(entry.collectedAt());
+            assertEquals(response.getFirst().collectedAt(), entry.collectedAt());
+        }
+        assertEquals("us", response.getFirst().article().country());
         assertEquals("https", sent.get().url().getScheme());
         assertEquals("api.allnewsapi.com", sent.get().url().getHost());
         assertEquals("/search", sent.get().url().getPath());
@@ -60,6 +76,8 @@ class FeedListenerTest {
         assertEquals("false", parameters.get("content"));
         assertEquals("publishedAt", parameters.get("sortby"));
         assertEquals("PERSON,LOC", parameters.get("ai_entity_type"));
+        assertFalse(parameters.containsKey("city"));
+        assertFalse(parameters.containsKey("requestedArea"));
         assertFalse(parameters.containsKey("page"));
         assertFalse(parameters.containsKey("apiKey"));
         assertFalse(properties.toString().contains(properties.apiKey()));
@@ -74,10 +92,35 @@ class FeedListenerTest {
         });
         var listener = new FeedListener(builder,
                 new AllNewsApiProperties(URI.create("https://api.allnewsapi.com"), ""),
-                JsonMapper.builder().build());
+                JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class));
 
         assertThrows(IllegalStateException.class, () -> listener.feedsUpdate(
-                AllNewsApiSearchRequest.builder().q("technology").build()).block(Duration.ofSeconds(1)));
+                new FeedSearchRequest(null, "technology")).block(Duration.ofSeconds(1)));
         assertNull(sent.get());
     }
+    @Test
+    void ownRequestUsesKeywordSearchAndKeepsItsAreaInMappedItems() throws Exception {
+        var sent = new AtomicReference<ClientRequest>();
+        var json = Files.readString(Path.of("docs/examples/allnewsapi-news-search-response.json"));
+        var builder = WebClient.builder().exchangeFunction(request -> {
+            sent.set(request);
+            return Mono.just(ClientResponse.create(HttpStatus.OK)
+                    .header("Content-Type", "application/json").body(json).build());
+        });
+        var listener = new FeedListener(builder,
+                new AllNewsApiProperties(URI.create("https://api.allnewsapi.com"), "test-key"),
+                JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class));
+        var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", "katowice");
+        var entries = listener.feedsUpdate(new FeedSearchRequest(area, "Katowice")).block(Duration.ofSeconds(5));
+        assertNotNull(entries);
+        assertEquals(10, entries.size());
+        assertEquals(area, entries.getFirst().requestedArea());
+        var query = URLDecoder.decode(sent.get().url().getRawQuery(), StandardCharsets.UTF_8);
+        assertTrue(query.contains("q=Katowice"));
+        assertTrue(query.contains("attributes=title,description,content"));
+        assertFalse(query.contains("country="));
+        assertFalse(query.contains("region="));
+        assertFalse(query.contains("city="));
+    }
+
 }

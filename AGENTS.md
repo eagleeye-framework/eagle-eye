@@ -196,3 +196,9 @@ unrelated working-tree and staged changes; do not commit local IDE metadata.
   EAGLE_EYE_ENV_FILE defaults to /etc/eagle-eye/eagle-eye.env on the Docker host.
 - Run python3 -m unittest discover -s .github/tests -v for deployment regressions.
   Keep .github/docker/Dockerfile.runtime on the same JRE version as Dockerfile.
+
+FeedListener accepts FeedSearchRequest or (AllNewsApiSearchRequest, RequestedArea)
+and returns Mono<List<FeedHistoryEntry>> through the batch mapper. Inject FeedMapper
+in its constructor. Use one collection timestamp per successful page; channel API
+is known, original-publisher classification remains null. Do not save or follow
+pagination implicitly. Unit tests cover both request paths without live HTTP.
