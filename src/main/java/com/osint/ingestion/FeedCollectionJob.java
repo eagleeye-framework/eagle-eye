@@ -2,15 +2,14 @@ package com.osint.ingestion;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /** A reusable deferred publisher; Spring subscribes at each scheduled firing. */
+@Slf4j
 public class FeedCollectionJob {
-    private static final Logger log = LoggerFactory.getLogger(FeedCollectionJob.class);
     private final FeedListener listener;
     private final FeedCollectionProperties properties;
     private final AtomicBoolean running = new AtomicBoolean();
@@ -37,7 +36,7 @@ public class FeedCollectionJob {
                                 return Mono.empty();
                             }))
                     .then()
-                    .doFinally(signal -> running.set(false));
+                    .doFinally(_ -> running.set(false));
         });
     }
 }
