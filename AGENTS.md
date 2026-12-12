@@ -150,8 +150,8 @@ meaning cannot be inferred. No event-location field is populated by the mapper.
 SourceDefinition exposes stored values without database annotations, source
 configuration, event geolocation, or claim verification. A new
 null ID permits a separate history observation of the same URL. Keep the repository
-separate from the HTTP listener; automatic saving and retention policies await
-the owner's implementation. The opt-in Mongo integration test uses
+behind FeedService. Explicit listener requests now compose saveAll and return saved
+entries; automatic acquisition and retention policies remain unimplemented. The opt-in Mongo integration test uses
 EAGLE_EYE_TEST_MONGODB_URI and deletes only records it created.
 
 Beyond the assigned AllNewsAPI request wiring, leave other HTTP/RSS/social clients,
@@ -200,5 +200,7 @@ unrelated working-tree and staged changes; do not commit local IDE metadata.
 FeedListener accepts FeedSearchRequest or (AllNewsApiSearchRequest, RequestedArea)
 and returns Mono<List<FeedHistoryEntry>> through the batch mapper. Inject FeedMapper
 in its constructor. Use one collection timestamp per successful page; channel API
-is known, original-publisher classification remains null. Do not save or follow
-pagination implicitly. Unit tests cover both request paths without live HTTP.
+is known; the owner explicitly classifies this source as OFFICIAL. Compose
+FeedService.storeFeed reactively and return persisted records with IDs. Saving is
+triggered only by an explicit subscribed request; do not follow pagination implicitly.
+Keep persistence downstream of HTTP retries to avoid replaying writes on DB errors. Unit tests cover both request paths without live HTTP.

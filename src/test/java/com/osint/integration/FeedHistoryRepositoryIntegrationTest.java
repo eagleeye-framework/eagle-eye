@@ -9,6 +9,15 @@ import java.util.List;
 import java.util.UUID;
 
 import com.osint.model.AllNewsApiArticle;
+import com.osint.model.FeedSearchRequest;
+import com.osint.ingestion.FeedListener;
+import com.osint.allnewsapi.AllNewsApiProperties;
+import com.osint.service.FeedService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.reactive.function.client.ClientResponse;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Mono;
+import java.net.URI;
 import com.osint.model.RequestedArea;
 import com.osint.mapper.FeedMapper;
 import com.osint.db.model.FeedHistoryEntry;
@@ -44,6 +53,7 @@ class FeedHistoryRepositoryIntegrationTest {
     @Autowired JsonMapper mapper;
     @Autowired FeedMapper feedMapper;
     @Autowired Environment environment;
+    @Autowired FeedService service;
 
     @Test
     void storesDistinctObservationsAndReadsThemByCity() throws Exception {
@@ -119,4 +129,46 @@ class FeedHistoryRepositoryIntegrationTest {
             repository.deleteAllById(insertedIds).block(TIMEOUT);
         }
     }
+    @Test
+    void fetchedPageIsSavedAndAvailableThroughCityApi() throws Exception {
+        var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", "listener-" + UUID.randomUUID());
+        var json = Files.readString(Path.of("docs/examples/allnewsapi-news-search-response.json"));
+        var builder = WebClient.builder().exchangeFunction(request -> Mono.just(
+                ClientResponse.create(HttpStatus.OK).header("Content-Type", "application/json")
+                        .body(json).build()));
+        var listener = new FeedListener(builder,
+                new AllNewsApiProperties(URI.create("https://api.allnewsapi.com"), "test-key"),
+                mapper, feedMapper, service);
+        try {
+            var saved = listener.feedsUpdate(new FeedSearchRequest(area, "Katowice")).block(TIMEOUT);
+            assertNotNull(saved);
+            assertEquals(10, saved.size());
+            for (var entry : saved) {
+                assertNotNull(entry.id());
+                assertEquals(area, entry.requestedArea());
+                assertEquals(SourceChannel.API, entry.channel());
+                assertEquals(PublisherClassification.OFFICIAL, entry.publisherClassification());
+            }
+            var client = WebTestClient.bindToServer().baseUrl("http://127.0.0.1:"
+                    + environment.getRequiredProperty("local.server.port")).build();
+            var result = client.get().uri(uri -> uri.path("/api/feeds")
+                    .queryParam("nationId", area.nationId()).queryParam("regionId", area.regionId())
+                    .queryParam("cityId", area.cityId()).build())
+                    .exchange().expectStatus().isOk().expectBody().returnResult();
+            var items = mapper.readTree(result.getResponseBody());
+            assertEquals(10, items.size());
+            var returnedIds = new java.util.HashSet<String>();
+            for (var item : items) {
+                returnedIds.add(item.get("id").asString());
+                assertEquals("OFFICIAL", item.get("publisherClassification").asString());
+                assertEquals(area.cityId(), item.get("requestedArea").get("cityId").asString());
+            }
+            assertEquals(saved.stream().map(FeedHistoryEntry::id).collect(java.util.stream.Collectors.toSet()), returnedIds);
+        } finally {
+            repository.findByRequestedAreaNationIdAndRequestedAreaRegionIdAndRequestedAreaCityId(
+                    area.nationId(), area.regionId(), area.cityId())
+                    .flatMap(repository::delete).then().block(TIMEOUT);
+        }
+    }
+
 }

@@ -21,7 +21,7 @@ and core logic.
   (`CITY`, `REGION`, `NATION`, `GLOBAL`), and `GeographicCoverage`.
 - `com.osint.ingestion.FeedListener`: configured AllNewsAPI GET /search calls.
 - `com.osint.db.model.FeedHistoryEntry` and `FeedHistoryRepository`: Mongo article
-  history records and a reactive repository; saving is not wired into the listener.
+  history records and a reactive repository; explicit listener requests save each fetched page.
 - `com.osint.model.SourceDefinition`: one stored-history item for an Eagle Eye
   response, returned by the city-history endpoint.
 - `com.osint.mapper.FeedMapper`: a MapStruct Spring component mapping individual
@@ -282,8 +282,8 @@ MapStruct generates the Spring implementation during Maven compilation under
 `target/generated-sources/annotations`; run `./mvnw compile` or `./mvnw verify`
 and reload Maven in the IDE. Maven configures both MapStruct and the Lombok binding
 processor. Generated code is ignored by Git. Unmapped target fields fail the build.
-Mapping performs no HTTP requests or repository saves; listener/service wiring
-remains the owner's task. The mapper tests cover Spring injection, all ten sample
+Mapping performs no HTTP requests or repository saves; FeedListener composes mapping
+and FeedService.storeFeed to persist each explicitly requested page. The mapper tests cover Spring injection, all ten sample
 articles, unknown fields, independent labels, search-context round trips, and
 provider requests without unsupported city/internal area parameters.
 
@@ -300,13 +300,12 @@ encoding, and source configuration binding. Spring Data also parsed all nested
 requested-area query paths successfully. Full `./mvnw verify` is currently blocked
 by missing frontend-plugin dependencies and the read-only local Maven cache;
 the first missing artifact is `com.github.eirslett:frontend-plugin-core:2.0.2`.
-The listener is fetch-only, with persistence orchestration left for the owner.
+The listener now persists each fetched page through FeedService; startup makes no requests.
 Earlier real-Mongo validation predates requestedArea. The updated integration test,
 including same-city-ID isolation across nations, was compiled but not rerun because
 Docker access is unavailable in this session. No authenticated upstream call was made.
 
-The listener's persistence TODO remains for the owner: creating the document and
-repository does not automatically save HTTP responses. The existing retry delay
+The listener saves on explicit subscription to feedsUpdate. The existing retry delay
 also does not schedule hourly polling. No deduplication, expiry, or automatic indexes
 are added. The general Compose stack supplies MongoDB at `mongo:27017`; otherwise
 set `MONGODB_URI` to a reachable server. From a container, localhost addresses that
@@ -486,16 +485,16 @@ The broader ingestion flow remains planned work:
 1. Configure public sources for the target region. Push-capable sources can
    deliver reports over an upstream stream or webhook. Pull-only APIs and RSS
    feeds will be polled within their documented rate and usage limits.
-2. The owner will wire response collection and persistence through the history
-   repository, then define the internal publication contract separately.
+2. Explicit AllNewsAPI requests now collect and persist mapped history observations.
+   The internal publication contract and automatic acquisition remain separate tasks.
 3. Kafka will carry raw items internally after ingestion. Downstream processing
    will later perform geographic filtering, normalization, deduplication,
    credibility scoring, and AI enrichment as required.
 4. Persistence orchestration, public APIs, and dashboard updates over SSE will be implemented
    separately. Kafka Streams and Spring Cloud Stream are outside this scaffold.
 
-The next implementation step is to save fetched article observations through
-FeedHistoryRepository within the provider's access and delivery limits. Polling,
+The next implementation step is to choose how explicit collection requests will be triggered
+within the provider's access and delivery limits. Polling,
 application processing, and internal publication remain separate tasks.
 
 ## City history API
@@ -544,15 +543,23 @@ Maven cache lacks build dependencies and Docker daemon access is denied. The com
 FeedListener now returns Mono<List<FeedHistoryEntry>>. Its FeedSearchRequest overload
 uses the request mapper for q; its provider-request overload also takes RequestedArea.
 After a successful response it maps all articles with one collection Instant,
-SourceChannel.API, null publisher classification, and the supplied search context.
-It neither saves entries nor follows nextPage. Example:
+SourceChannel.API, OFFICIAL publisher classification (the owner-selected policy for
+this source), and the supplied search context. It saves entries through FeedService
+and returns the persisted records with MongoDB IDs. It does not follow nextPage. Example:
 
 ```java
 listener.feedsUpdate(new FeedSearchRequest(area, "Katowice"));
 ```
 
-Final focused validation compiled production/test Java on JDK 27 and ran 13 unit
+Final focused validation compiled production/test Java on JDK 27 and ran 15 unit
 regression methods through a direct runner. Seven deployment tests, actionlint,
 Bash syntax, and the application Compose check passed. Full Maven verification
 remains blocked by missing frontend-plugin dependencies in the local cache;
 real HTTP/Mongo integration is configured in CI but was not run locally.
+
+Persistence is composed with flatMap and collectList: completion waits for saveAll,
+and database errors propagate to the caller. HTTP retries run before mapping and
+saving, so a save failure never refetches or replays the page automatically. A batch
+is not transactional; a failure can leave some observations stored. OFFICIAL is a
+source classification policy, independent of claim verification. Other source
+mappings can still supply different or undetermined classifications.

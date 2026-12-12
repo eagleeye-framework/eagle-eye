@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
+import java.util.List;
+
 @Slf4j
 @Service
 @AllArgsConstructor
@@ -18,5 +20,9 @@ public class FeedService {
     public Flux<FeedHistoryEntry> retrieveFeedsByCity(String nationId, String regionId, String cityId) {
         return repository.findByRequestedAreaNationIdAndRequestedAreaRegionIdAndRequestedAreaCityId(
                 nationId, regionId, cityId);
+    }
+
+    public Flux<FeedHistoryEntry> storeFeed(List<FeedHistoryEntry> entryList) {
+        return repository.saveAll(entryList);
     }
 }

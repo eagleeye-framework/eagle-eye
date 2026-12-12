@@ -19,6 +19,17 @@ import com.osint.model.RequestedArea;
 import com.osint.mapper.FeedMapper;
 import com.osint.source.GeographicScope;
 import com.osint.source.SourceChannel;
+import com.osint.source.PublisherClassification;
+import com.osint.db.model.FeedHistoryEntry;
+import com.osint.db.repository.FeedHistoryRepository;
+import com.osint.service.FeedService;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
+import java.lang.reflect.Proxy;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 import org.mapstruct.factory.Mappers;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -41,7 +52,7 @@ class FeedListenerTest {
                     .header("Content-Type", "application/json").body(json).build());
         });
         var properties = new AllNewsApiProperties(URI.create("https://api.allnewsapi.com"), "test+key&x=1");
-        var listener = new FeedListener(builder, properties, JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class));
+        var listener = new FeedListener(builder, properties, JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class), storingService());
         var query = "\"artificial intelligence\" AND Łódź +x&y=1";
         var request = AllNewsApiSearchRequest.builder().apiKey("ignored-request-key")
                 .q(query).lang("en").country("us").max(10).content(false)
@@ -55,8 +66,8 @@ class FeedListenerTest {
         for (var entry : response) {
             assertEquals(area, entry.requestedArea());
             assertEquals(SourceChannel.API, entry.channel());
-            assertNull(entry.id());
-            assertNull(entry.publisherClassification());
+            assertNotNull(entry.id());
+            assertEquals(PublisherClassification.OFFICIAL, entry.publisherClassification());
             assertNotNull(entry.collectedAt());
             assertEquals(response.getFirst().collectedAt(), entry.collectedAt());
         }
@@ -92,7 +103,7 @@ class FeedListenerTest {
         });
         var listener = new FeedListener(builder,
                 new AllNewsApiProperties(URI.create("https://api.allnewsapi.com"), ""),
-                JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class));
+                JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class), storingService());
 
         assertThrows(IllegalStateException.class, () -> listener.feedsUpdate(
                 new FeedSearchRequest(null, "technology")).block(Duration.ofSeconds(1)));
@@ -109,7 +120,7 @@ class FeedListenerTest {
         });
         var listener = new FeedListener(builder,
                 new AllNewsApiProperties(URI.create("https://api.allnewsapi.com"), "test-key"),
-                JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class));
+                JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class), storingService());
         var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", "katowice");
         var entries = listener.feedsUpdate(new FeedSearchRequest(area, "Katowice")).block(Duration.ofSeconds(5));
         assertNotNull(entries);
@@ -121,6 +132,63 @@ class FeedListenerTest {
         assertFalse(query.contains("country="));
         assertFalse(query.contains("region="));
         assertFalse(query.contains("city="));
+    }
+
+    @Test
+    void waitsForPersistenceBeforeCompleting() {
+        var started = new AtomicBoolean();
+        var gate = Sinks.<Void>one();
+        var listener = listener(service(entries -> Flux.defer(() -> {
+            started.set(true);
+            return gate.asMono().thenMany(Flux.fromIterable(entries));
+        })), new AtomicInteger());
+        var result = listener.feedsUpdate(new FeedSearchRequest(null, "Katowice"));
+        assertFalse(started.get());
+        var future = result.toFuture();
+        assertTrue(started.get());
+        assertFalse(future.isDone());
+        assertEquals(Sinks.EmitResult.OK, gate.tryEmitEmpty());
+        assertEquals(1, future.join().size());
+    }
+
+    @Test
+    void persistenceFailurePropagatesWithoutRefetchOrRetry() {
+        var calls = new AtomicInteger();
+        var failure = new IllegalStateException("Mongo unavailable");
+        var listener = listener(service(entries -> Flux.error(failure)), calls);
+        var thrown = assertThrows(IllegalStateException.class, () -> listener.feedsUpdate(
+                new FeedSearchRequest(null, "Katowice")).block(Duration.ofSeconds(1)));
+        assertSame(failure, thrown);
+        assertEquals(1, calls.get());
+    }
+
+    private FeedListener listener(FeedService service, AtomicInteger calls) {
+        var builder = WebClient.builder().exchangeFunction(request -> {
+            calls.incrementAndGet();
+            return Mono.just(ClientResponse.create(HttpStatus.OK)
+                    .header("Content-Type", "application/json")
+                    .body("{\"articles\":[{\"title\":\"Report\"}]}").build());
+        });
+        return new FeedListener(builder,
+                new AllNewsApiProperties(URI.create("https://api.allnewsapi.com"), "test-key"),
+                JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class), service);
+    }
+
+    private FeedService storingService() {
+        var sequence = new AtomicInteger();
+        return service(entries -> Flux.fromIterable(entries).map(entry -> new FeedHistoryEntry(
+                "stored-" + sequence.incrementAndGet(), entry.requestedArea(), entry.collectedAt(),
+                entry.channel(), entry.publisherClassification(), entry.article())));
+    }
+
+    @SuppressWarnings("unchecked")
+    private FeedService service(Function<List<FeedHistoryEntry>, Flux<FeedHistoryEntry>> writer) {
+        var repository = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {
+                    assertEquals("saveAll", method.getName());
+                    return Flux.defer(() -> writer.apply((List<FeedHistoryEntry>) args[0]));
+                });
+        return new FeedService(repository);
     }
 
 }
