@@ -37,6 +37,13 @@ import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpHeaders;
+import java.io.IOException;
+import javax.net.ssl.SSLHandshakeException;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -160,6 +167,87 @@ class FeedListenerTest {
                 new FeedSearchRequest(null, "Katowice")).block(Duration.ofSeconds(1)));
         assertSame(failure, thrown);
         assertEquals(1, calls.get());
+    }
+
+    @Test
+    void permanentHttpFailuresAreNotRetried() {
+        for (int status : List.of(400, 401, 403, 404, 422, 429, 501, 505)) {
+            var calls = new AtomicInteger();
+            var listener = httpListener(request -> {
+                calls.incrementAndGet();
+                return Mono.just(ClientResponse.create(org.springframework.http.HttpStatusCode.valueOf(status)).build());
+            });
+            StepVerifier.create(listener.feedsUpdate(new FeedSearchRequest(null, "Katowice")))
+                    .expectErrorMatches(error -> error instanceof WebClientResponseException response
+                            && response.getStatusCode().value() == status)
+                    .verify(Duration.ofSeconds(2));
+            assertEquals(1, calls.get());
+        }
+    }
+
+    @Test
+    void transientHttpFailuresRetryOnceAndCanRecover() {
+        for (int status : List.of(408, 500, 502, 503, 504)) {
+            var calls = new AtomicInteger();
+            StepVerifier.withVirtualTime(() -> httpListener(request -> calls.incrementAndGet() == 1
+                    ? Mono.just(ClientResponse.create(org.springframework.http.HttpStatusCode.valueOf(status)).build())
+                    : Mono.just(ClientResponse.create(HttpStatus.OK).header("Content-Type", "application/json")
+                            .body("{\"articles\":[]}").build()))
+                    .feedsUpdate(new FeedSearchRequest(null, "Katowice")))
+                    .thenAwait(Duration.ofSeconds(101))
+                    .expectNextMatches(List::isEmpty).expectComplete().verify(Duration.ofSeconds(2));
+            assertEquals(2, calls.get());
+        }
+    }
+
+    @Test
+    void exhaustedRetryReturnsTheOriginalHttpFailure() {
+        var calls = new AtomicInteger();
+        StepVerifier.withVirtualTime(() -> httpListener(request -> {
+            calls.incrementAndGet();
+            return Mono.just(ClientResponse.create(HttpStatus.SERVICE_UNAVAILABLE).build());
+        }).feedsUpdate(new FeedSearchRequest(null, "Katowice")))
+                .thenAwait(Duration.ofSeconds(101))
+                .expectErrorMatches(error -> error instanceof WebClientResponseException response
+                        && response.getStatusCode().value() == 503).verify(Duration.ofSeconds(2));
+        assertEquals(2, calls.get());
+    }
+
+    @Test
+    void networkIoFailureRetriesButTlsAndDecodeFailuresDoNot() {
+        var calls = new AtomicInteger();
+        StepVerifier.withVirtualTime(() -> httpListener(request -> {
+            calls.incrementAndGet();
+            return Mono.error(new WebClientRequestException(new IOException("connection reset"),
+                    HttpMethod.GET, URI.create("https://example.test/search"), HttpHeaders.EMPTY));
+        }).feedsUpdate(new FeedSearchRequest(null, "Katowice")))
+                .thenAwait(Duration.ofSeconds(101)).expectError(WebClientRequestException.class)
+                .verify(Duration.ofSeconds(2));
+        assertEquals(2, calls.get());
+
+        calls.set(0);
+        StepVerifier.create(httpListener(request -> {
+            calls.incrementAndGet();
+            return Mono.error(new WebClientRequestException(new SSLHandshakeException("invalid certificate"),
+                    HttpMethod.GET, URI.create("https://example.test/search"), HttpHeaders.EMPTY));
+        }).feedsUpdate(new FeedSearchRequest(null, "Katowice")))
+                .expectError(WebClientRequestException.class).verify(Duration.ofSeconds(2));
+        assertEquals(1, calls.get());
+
+        calls.set(0);
+        StepVerifier.create(httpListener(request -> {
+            calls.incrementAndGet();
+            return Mono.just(ClientResponse.create(HttpStatus.OK).header("Content-Type", "application/json")
+                    .body("not-json").build());
+        }).feedsUpdate(new FeedSearchRequest(null, "Katowice")))
+                .expectError().verify(Duration.ofSeconds(2));
+        assertEquals(1, calls.get());
+    }
+
+    private FeedListener httpListener(org.springframework.web.reactive.function.client.ExchangeFunction exchange) {
+        return new FeedListener(WebClient.builder().exchangeFunction(exchange),
+                new AllNewsApiProperties(URI.create("https://api.allnewsapi.com"), "test-key"),
+                JsonMapper.builder().build(), Mappers.getMapper(FeedMapper.class), storingService());
     }
 
     private FeedListener listener(FeedService service, AtomicInteger calls) {

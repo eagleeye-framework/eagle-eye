@@ -254,7 +254,7 @@ this is not an immutable audit log and saving an existing ID can update it.
 `FeedHistoryRepository` is reactive and queries the stored requested-area IDs.
 City queries include nation, region, and city; regional queries include nation
 and region; national queries include nation. These group collection contexts,
-without asserting event relevance or ordering results. Earlier flat geography
+without asserting event relevance. The city API applies bounded, newest-first pagination. Earlier flat geography
 fields are not migrated automatically; existing records without requestedArea
 read it as null and will not match a selected-area query. Backfill would require
 knowing the original search context.
@@ -305,7 +305,13 @@ Earlier real-Mongo validation predates requestedArea. The updated integration te
 including same-city-ID isolation across nations, was compiled but not rerun because
 Docker access is unavailable in this session. No authenticated upstream call was made.
 
-The listener saves on explicit subscription to feedsUpdate. The listener retry delay is separate from the opt-in collection schedule described below. No deduplication, expiry, or automatic indexes
+The listener saves on explicit subscription to feedsUpdate. It retries once, with
+jittered exponential backoff between 60 and 100 seconds, for HTTP 408, 500, 502,
+503, and 504 or network I/O failures. TLS failures, authentication errors, HTTP
+429 (rate limits), other HTTP errors, and malformed responses fail immediately.
+Exhaustion returns the original failure. Persistence is downstream of retries,
+so a database error never refetches the page or replays writes. This backoff is
+separate from the opt-in collection schedule described below. No deduplication, expiry, or automatic indexes
 are added. The general Compose stack supplies MongoDB at `mongo:27017`; otherwise
 set `MONGODB_URI` to a reachable server. From a container, localhost addresses that
 container, not the host.
@@ -501,8 +507,14 @@ application processing, and internal publication remain separate tasks.
 of SourceDefinition items from MongoDB. All three IDs are required and must be
 nonblank. Unknown cities return HTTP 200 with `[]`; invalid parameters return 400.
 IDs are matched as supplied, without normalization. Results describe the area
-requested during collection, not confirmed event locations, and have no guaranteed
-ordering. The endpoint does not fetch AllNewsAPI or populate history. Use the
+requested during collection, not confirmed event locations.
+Use optional zero-based `page` (default `0`) and `size` (default `20`, range `1–100`),
+for example `&page=0&size=20`. MongoDB sorts by `collectedAt` descending and then
+`id` descending for stable ties, and applies the page limit before returning
+records. Negative pages, invalid sizes, and non-integer values return 400.
+An exhausted page returns `[]`; the response remains a JSON array. New inserts
+can shift offset-based pages between requests.
+The endpoint does not fetch AllNewsAPI or populate history. Use the
 container's port 8080 from backbone; no application host port is published.
 
 FeedMapper.toHistory(response, collectedAt, channel, publisherClassification,

@@ -186,6 +186,9 @@ unrelated working-tree and staged changes; do not commit local IDE metadata.
 - com.osint.api.FeedController reads city history with required nonblank nationId,
   regionId, and cityId query parameters. Return SourceDefinition DTOs with stored
   requestedArea context; do not infer event locations or fetch upstream news here.
+  Optional page defaults to 0 and size to 20 (maximum 100). Reject negative pages
+  and invalid sizes with 400. Apply Pageable in Mongo with collectedAt descending,
+  then id descending, retaining the JSON-array response.
 - Boot-managed WebFlux enables the server on port 8080, reachable on backbone;
   the committed Compose file publishes no application port.
 - FeedMapper accepts a whole AllNewsApiSearchResponse page and maps its articles
@@ -256,3 +259,10 @@ The setup-java Temurin selector for the pinned OpenJDK 27.0.1.1+4 build is
 27.0.1+100000004 (Adoptium API notation). Do not use the four-component 27.0.1.1
 input: the action normalizes it to the unavailable 27.0.1+1. Keep the actual JDK,
 compiler release, and Dockerfile versions aligned when changing this selector.
+
+FeedListener retries once with jittered 60–100 second backoff only for HTTP
+408/500/502/503/504 and network I/O failures. Do not retry TLS, authentication,
+429 quota/rate-limit failures, or malformed responses. Preserve the original
+failure on exhaustion and keep database writes outside the HTTP retry boundary.
+Retry tests use Boot-managed reactor-test virtual time; never wait real backoff
+intervals in unit tests.

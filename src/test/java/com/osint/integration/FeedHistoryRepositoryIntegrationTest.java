@@ -171,4 +171,41 @@ class FeedHistoryRepositoryIntegrationTest {
         }
     }
 
+    @Test
+    void cityPagesAreBoundedNewestFirstWithStableTies() throws Exception {
+        String suffix = UUID.randomUUID().toString();
+        var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", "pages-" + suffix);
+        var earlier = Instant.parse("2026-12-12T10:00:00Z");
+        var later = earlier.plusSeconds(3600);
+        var records = List.of(
+                new FeedHistoryEntry("older-" + suffix, area, earlier, SourceChannel.API, null, null),
+                new FeedHistoryEntry("page-a-" + suffix, area, later, SourceChannel.API, null, null),
+                new FeedHistoryEntry("page-b-" + suffix, area, later, SourceChannel.API, null, null),
+                new FeedHistoryEntry("foreign-" + suffix,
+                        new RequestedArea(GeographicScope.CITY, "cz", area.regionId(), area.cityId()),
+                        later.plusSeconds(3600), SourceChannel.API, null, null));
+        var ids = records.stream().map(FeedHistoryEntry::id).toList();
+        try {
+            repository.saveAll(records).then().block(TIMEOUT);
+            var client = WebTestClient.bindToServer().baseUrl("http://127.0.0.1:"
+                    + environment.getRequiredProperty("local.server.port")).build();
+            var expectedIds = List.of("page-b-" + suffix, "page-a-" + suffix, "older-" + suffix);
+            for (int page = 0; page <= expectedIds.size(); page++) {
+                int currentPage = page;
+                var result = client.get().uri(uri -> uri.path("/api/feeds")
+                                .queryParam("nationId", area.nationId()).queryParam("regionId", area.regionId())
+                                .queryParam("cityId", area.cityId()).queryParam("page", currentPage)
+                                .queryParam("size", 1).build())
+                        .exchange().expectStatus().isOk().expectBody().returnResult();
+                var items = mapper.readTree(result.getResponseBody());
+                assertEquals(page < expectedIds.size() ? 1 : 0, items.size());
+                if (page < expectedIds.size()) {
+                    assertEquals(expectedIds.get(page), items.get(0).get("id").asString());
+                }
+            }
+        } finally {
+            repository.deleteAllById(ids).block(TIMEOUT);
+        }
+    }
+
 }

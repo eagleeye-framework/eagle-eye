@@ -13,8 +13,13 @@ import com.osint.source.PublisherClassification;
 import org.springframework.stereotype.Component;
 import org.springframework.http.MediaType;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 import reactor.util.retry.Retry;
+
+import java.io.IOException;
+import javax.net.ssl.SSLException;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -63,9 +68,10 @@ public class FeedListener {
                 .accept(MediaType.APPLICATION_JSON)
                 .retrieve()
                 .bodyToMono(AllNewsApiSearchResponse.class)
-                .retryWhen((Retry.backoff(1, Duration.ofSeconds(3600))
-                        .maxBackoff(Duration.ofSeconds(5000))
-                        .filter(e -> e instanceof RuntimeException)))
+                .retryWhen(Retry.backoff(1, Duration.ofSeconds(60))
+                        .maxBackoff(Duration.ofSeconds(100))
+                        .filter(FeedListener::isTransientFailure)
+                        .onRetryExhaustedThrow((spec, signal) -> signal.failure()))
                 .flatMap(response -> storeFeed(response, requestedArea));
     }
 
@@ -74,4 +80,23 @@ public class FeedListener {
                 PublisherClassification.OFFICIAL, requestedArea);
         return service.storeFeed(feeds).collectList();
     }
+
+    private static boolean isTransientFailure(Throwable failure) {
+        if (failure instanceof WebClientResponseException response) {
+            return switch (response.getStatusCode().value()) {
+                case 408, 500, 502, 503, 504 -> true;
+                default -> false;
+            };
+        }
+        if (failure instanceof WebClientRequestException request) {
+            boolean ioFailure = false;
+            for (Throwable cause = request.getCause(); cause != null; cause = cause.getCause()) {
+                if (cause instanceof SSLException) return false;
+                if (cause instanceof IOException) ioFailure = true;
+            }
+            return ioFailure;
+        }
+        return false;
+    }
+
 }

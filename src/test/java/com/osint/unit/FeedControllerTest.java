@@ -69,11 +69,44 @@ class FeedControllerTest {
         }
     }
 
+    @Test
+    void forwardsExplicitPageAndSizeToMongo() {
+        try (var context = new AnnotationConfigApplicationContext("com.osint.mapper")) {
+            var calls = new AtomicInteger();
+            client(context.getBean(FeedMapper.class), Flux.empty(), calls, 2, 5)
+                    .get().uri("/api/feeds?nationId=pl&regionId=slaskie&cityId=katowice&page=2&size=5")
+                    .exchange().expectStatus().isOk();
+            assertEquals(1, calls.get());
+        }
+    }
+
+    @Test
+    void rejectsInvalidPaginationWithoutQueryingMongo() {
+        try (var context = new AnnotationConfigApplicationContext("com.osint.mapper")) {
+            var calls = new AtomicInteger();
+            var client = client(context.getBean(FeedMapper.class), Flux.empty(), calls);
+            for (var query : List.of("page=-1", "size=0", "size=-1", "size=101", "page=abc", "size=abc")) {
+                client.get().uri("/api/feeds?nationId=pl&regionId=slaskie&cityId=katowice&" + query)
+                        .exchange().expectStatus().isBadRequest();
+            }
+            assertEquals(0, calls.get());
+        }
+    }
+
     private WebTestClient client(FeedMapper mapper, Flux<FeedHistoryEntry> history, AtomicInteger calls) {
+        return client(mapper, history, calls, 0, 20);
+    }
+
+    private WebTestClient client(FeedMapper mapper, Flux<FeedHistoryEntry> history, AtomicInteger calls, int page, int size) {
         var repository = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {
                     assertEquals("findByRequestedAreaNationIdAndRequestedAreaRegionIdAndRequestedAreaCityId", method.getName());
-                    assertArrayEquals(new Object[]{"pl", "slaskie", "katowice"}, args);
+                    assertArrayEquals(new Object[]{"pl", "slaskie", "katowice"}, java.util.Arrays.copyOf(args, 3));
+                    var pageable = (org.springframework.data.domain.Pageable) args[3];
+                    assertEquals(page, pageable.getPageNumber());
+                    assertEquals(size, pageable.getPageSize());
+                    assertEquals(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,
+                            "collectedAt", "id"), pageable.getSort());
                     calls.incrementAndGet();
                     return history;
                 });

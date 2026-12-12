@@ -25,10 +25,15 @@ public class FeedController {
     @GetMapping(value = "/api/feeds", produces = MediaType.APPLICATION_JSON_VALUE)
     public Flux<SourceDefinition> byCity(@RequestParam("nationId") String nationId,
                                          @RequestParam("regionId") String regionId,
-                                         @RequestParam("cityId") String cityId) {
+                                         @RequestParam("cityId") String cityId,
+                                         @RequestParam(value = "page", defaultValue = "0") int page,
+                                         @RequestParam(value = "size", defaultValue = "20") int size) {
         if (nationId.isBlank() || regionId.isBlank() || cityId.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Area IDs must not be blank");
         }
-        return service.retrieveFeedsByCity(nationId, regionId, cityId).map(mapper::toResponse);
+        if (page < 0 || size < 1 || size > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be nonnegative and size between 1 and 100");
+        }
+        return service.retrieveFeedsByCity(nationId, regionId, cityId, page, size).map(mapper::toResponse);
     }
 }
