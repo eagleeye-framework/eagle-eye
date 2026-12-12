@@ -21,8 +21,8 @@ public class FeedCollectionJob {
 
     @Scheduled(cron = "${eagle-eye.collection.cron:0 0 * * * *}", zone = "${eagle-eye.collection.zone:UTC}")
     public Mono<Void> collect() {
-        return Mono.defer(() -> {
-            if (!running.compareAndSet(false, true)) {
+        return Mono.using(() -> running.compareAndSet(false, true), acquired -> {
+            if (!acquired) {
                 log.info("Skipping collection because the previous run is still active");
                 return Mono.empty();
             }
@@ -35,8 +35,9 @@ public class FeedCollectionJob {
                                 log.warn("Collection failed for {} ({})", target.requestedArea(), error.getClass().getSimpleName());
                                 return Mono.empty();
                             }))
-                    .then()
-                    .doFinally(_ -> running.set(false));
-        });
+                    .then();
+        }, acquired -> {
+            if (acquired) running.set(false);
+        }, true); // Release before downstream observes completion, including immediate resubscriptions.
     }
 }

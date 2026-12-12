@@ -735,3 +735,12 @@ selector notation, not the Java release or Docker image versions. The stable
 [Temurin release tag](https://github.com/adoptium/temurin27-binaries/releases/tag/jdk-27.0.1.1%2B4)
 confirms the selected patch/build; the action's available-version inventory lists
 the encoded API version. A missing Maven cache is informational on a first run.
+
+The overlap guard is managed with subscription-time acquisition and eager
+Mono.using cleanup, so it is released before completion reaches subscribers and
+also released on cancellation. A deterministic chained-subscription regression
+reproduces the previous doFinally race without timing assumptions. The standalone
+Spring configuration test supplies its own TaskScheduler; its earlier missing-bean
+message referred to Spring's fallback scheduler, not a failed cron registration.
+After the fix, all 24 focused Java regression methods passed through the direct
+runner, including failure/timeout continuation and immediate subsequent runs.

@@ -231,8 +231,11 @@ runner-group access must include this repository.
   make no upstream requests. FeedCollectionProperties binds cron, zone, timeout,
   and targets and validates enabled configuration.
 - FeedCollectionJob has the no-argument @Scheduled method. Keep parameterized
-  FeedListener methods unscheduled. Return Mono.defer so Spring subscriptions run
-  fresh acquisition and persistence on each firing.
+  FeedListener methods unscheduled. Acquire the overlap guard at subscription time
+  so Spring subscriptions run fresh acquisition and persistence on each firing.
+  Mono.using with eager cleanup releases only the acquired run before terminal
+  signals reach downstream. Do not release this guard in doFinally: a subscriber
+  can start the next run before that callback executes.
 - Defaults: disabled, hourly `0 0 * * * *`, UTC, five-minute per-target timeout,
   empty targets. Compose forwards scalar settings plus SPRING_APPLICATION_JSON for
   target configuration. The ignored local general stack imports the app manifest.

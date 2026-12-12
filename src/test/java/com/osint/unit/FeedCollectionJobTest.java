@@ -38,6 +38,18 @@ class FeedCollectionJobTest {
             new RequestedArea(GeographicScope.NATION, "pl", null, null), "Polska");
 
     @Test
+    void completionReleasesGuardBeforeDownstreamCanStartNextRun() {
+        var calls = new ArrayList<FeedSearchRequest>();
+        var job = new FeedCollectionJob(listener(target -> {
+            calls.add(target);
+            return Mono.just(List.of());
+        }), properties(Duration.ofSeconds(1)));
+        var task = job.collect();
+        task.then(task).block(Duration.ofSeconds(2));
+        assertEquals(List.of(city, nation, city, nation), calls);
+    }
+
+    @Test
     void defaultConfigurationCreatesNoScheduledJobWithoutCredentials() {
         try (var context = new AnnotationConfigApplicationContext(FeedCollectionConfiguration.class)) {
             assertTrue(context.getBeansOfType(FeedCollectionJob.class).isEmpty());
@@ -148,6 +160,7 @@ class FeedCollectionJobTest {
 
     private AnnotationConfigApplicationContext configuredContext(String key, AtomicInteger calls) {
         var context = new AnnotationConfigApplicationContext();
+        context.registerBean("taskScheduler", org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler.class);
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("collection", Map.of(
                 "eagle-eye.collection.enabled", "true",
                 "eagle-eye.collection.targets[0].query", "Katowice",
