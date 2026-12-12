@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Never trace registration secrets, even when invoked with bash -x.
+set +x
 
 if [[ "${1:-}" == --help ]]; then
   cat <<'HELP'
 Usage: bash setup-runner.sh
-Run interactively on the Linux Docker host. GitHub registration prompts for a
+Run interactively on the Linux Docker host. The host Bash prompt reads a
 short-lived token from Repository Settings > Actions > Runners > New runner.
 Optional environment variables:
   EAGLE_EYE_RUNNER_NAME    Container/runner name (default: eagle-eye-runner)
@@ -72,9 +74,24 @@ if docker run --rm "${mounts[@]}" --entrypoint test "$image" -f /home/runner/.ru
   docker run --rm "${mounts[@]}" --entrypoint python3 "$image" -c \
     'import json,sys; data=json.load(open("/home/runner/.runner")); sys.exit(0 if data.get("gitHubUrl", "").rstrip("/") == sys.argv[1].rstrip("/") else "Runner state belongs to another repository; choose a different runner name.")' "$repository"
 else
-  printf 'Registering runner. Enter the short-lived GitHub registration token when prompted.\n'
-  docker run --rm -it "${mounts[@]}" "$image" ./config.sh \
+  printf 'Paste the short-lived GitHub registration token and press Enter.\n'
+  if ! IFS= read -r -s -p 'Registration token (hidden): ' runner_token; then
+    printf '\nNo complete token line received; registration was not attempted.\n' >&2
+    exit 1
+  fi
+  printf '\n' >&2
+  runner_token="${runner_token%$'\r'}"
+  if [[ -z "$runner_token" || "$runner_token" == *[[:space:]]* ]]; then
+    printf 'Enter only the token, without spaces or the config.sh command.\n' >&2
+    exit 1
+  fi
+  printf 'Read %s characters; registering runner.\n' "${#runner_token}"
+  printf '%s\n' "$runner_token" | docker run --rm -i "${mounts[@]}" \
+    --entrypoint bash "$image" -c \
+    'set -euo pipefail; IFS= read -r ACTIONS_RUNNER_INPUT_TOKEN; export ACTIONS_RUNNER_INPUT_TOKEN; exec "$@"' \
+    -- ./config.sh --unattended \
     --url "$repository" --name "$runner_name" --labels eagle-eye --work "$work_dir"
+  unset runner_token
 fi
 
 docker run --detach --name "$runner_name" --restart unless-stopped --init \

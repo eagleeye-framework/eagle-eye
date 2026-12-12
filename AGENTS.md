@@ -211,3 +211,8 @@ paths, host networking, and the host Docker socket. Keep registration tokens out
 arguments and logs. Do not start a foreign container or reuse registration from a
 different repository. Test bootstrap changes through .github/tests/test_setup_runner.py;
 those tests mock Docker and privilege helpers and never register a real runner.
+
+Runner bootstrap token input uses a hidden host Bash line read and Docker stdin,
+then ACTIONS_RUNNER_INPUT_TOKEN only inside the registration process. Do not use
+the container's interactive token reader, pass tokens as arguments/Docker env, or
+print token values. Keep full-paste, CRLF, and shell-tracing regressions covered.

@@ -573,7 +573,7 @@ bash .github/scripts/setup-runner.sh
 ```
 
 It builds a runner image from ghcr.io/actions/actions-runner:2.339.0 with Python,
-GitHub CLI, and libatomic1; registers it interactively; and starts eagle-eye-runner
+GitHub CLI, and libatomic1; reads the registration token through a hidden host Bash prompt and registers unattended; and starts eagle-eye-runner
 with restart-unless-stopped. Obtain the short-lived registration token from this
 repository's Settings → Actions → Runners → New self-hosted runner and enter it
 when prompted. The script does not accept or store the token in command arguments.
@@ -602,3 +602,16 @@ host. The bootstrap does not deploy or remove those services.
 Bootstrap validation passed Bash syntax and seven new mocked-Docker tests; all
 14 Python orchestration tests passed together. Actual image build, registration,
 and runner startup require the remote host and were not performed locally.
+
+The bootstrap reads the complete pasted token as one line in the host shell, strips
+an optional clipboard carriage return, and reports only its character count. It
+passes the token through stdin to ACTIONS_RUNNER_INPUT_TOKEN inside the temporary
+registration process, without a Docker TTY or a token in command arguments/container
+configuration. This uses the runner's [environment input support](https://github.com/actions/runner/blob/v2.339.0/src/Runner.Listener/CommandSettings.cs).
+Shell tracing is disabled before reading secrets. Blank input, whitespace, and
+incomplete lines fail before registration. Update the script and rerun after an
+unsuccessful registration; existing registration state is preserved.
+
+Token-input validation passed 17 Python orchestration tests, including complete
+pasted-token delivery, CRLF handling, invalid input, and no secret leakage with
+shell tracing. Real GitHub registration was not performed locally.
