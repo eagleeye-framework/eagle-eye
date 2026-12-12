@@ -68,7 +68,7 @@ java -jar target/eagle-eye-0.1.0.jar
 On Windows use `mvnw.cmd`. Stop a foreground run with Ctrl+C. A smoke check must
 reach `Started EagleEyeApplication` with default settings, no credentials,
 an empty source registry, and no Kafka broker. Stop the process afterward.
-No HTTP endpoint exists in this scaffold. The generated-model regression test
+FeedController exposes the city-history GET /api/feeds endpoint. The generated-model regression test
 deserializes the supplied response with Jackson 3 and checks unknown-field retention.
 Add tests for concrete behavior or
 regressions; avoid tests that simply restate records and enums.
@@ -131,8 +131,7 @@ publisher country/region filters. Area resolution, validation, and event relevan
 checking remain unimplemented; the caller supplies the place IDs and search expression.
 Outbound HTTP support uses Boot-managed spring-boot-starter-webclient. FeedListener
 injects Boot's WebClient.Builder and JsonMapper, builds /search query parameters
-from the request record, and supplies the configured ALLNEWS_API_KEY. No shared
-WebClient bean or HTTP server is provided. Default startup must make no news requests.
+from the request record, and supplies the configured ALLNEWS_API_KEY. No shared WebClient bean is provided. Default startup must make no news requests.
 An absent key fails only an explicit request; never log credential-bearing URIs.
 The optional .env import uses Java properties syntax: use unquoted values.
 Compose passes ALLNEWS_API_KEY, ALLNEWS_API_BASE_URL, and MONGODB_URI explicitly.
@@ -159,7 +158,7 @@ Beyond the assigned AllNewsAPI request wiring, leave other HTTP/RSS/social clien
 scheduling, polling, webhook handlers, upstream
 subscriptions, source discovery, parsing, geographic filtering, normalization,
 deduplication, credibility scoring, AI enrichment, Kafka publishing/consumption,
-topic provisioning, persistence orchestration, public endpoints, and SSE for the owner.
+topic provisioning, persistence orchestration, additional public endpoints, and SSE for the owner.
 Do not add Kafka Streams, Spring Cloud Stream, fake adapters, dummy endpoints,
 placeholder beans, canned results, or UnsupportedOperationException stubs.
 
@@ -180,3 +179,20 @@ Keep the source registry empty by default. Configuration must be declared or
 bound, follow Spring Boot conventions, and contain no secrets. A local profile
 is warranted only for settings that differ from the defaults. Preserve
 unrelated working-tree and staged changes; do not commit local IDE metadata.
+
+## API and automation
+
+- com.osint.api.FeedController reads city history with required nonblank nationId,
+  regionId, and cityId query parameters. Return SourceDefinition DTOs with stored
+  requestedArea context; do not infer event locations or fetch upstream news here.
+- Boot-managed WebFlux enables the server on port 8080, reachable on backbone;
+  the committed Compose file publishes no application port.
+- FeedMapper accepts a whole AllNewsApiSearchResponse page and maps its articles
+  through the individual mapping. It does not follow pagination or save results.
+- .github/workflows provides CI, verified-JAR deployment, and tag releases using
+  the Maven Wrapper/JDK 27. CI enables the opt-in Mongo integration test.
+- .github/scripts/deploy.sh targets only compose.eagle-eye.yaml, packages exactly
+  one verified JAR, and never deploys the ignored local infrastructure stack.
+  EAGLE_EYE_ENV_FILE defaults to /etc/eagle-eye/eagle-eye.env on the Docker host.
+- Run python3 -m unittest discover -s .github/tests -v for deployment regressions.
+  Keep .github/docker/Dockerfile.runtime on the same JRE version as Dockerfile.

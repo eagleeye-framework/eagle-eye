@@ -1,10 +1,12 @@
 package com.osint.mapper;
 
 import java.time.Instant;
+import java.util.List;
 
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.model.AllNewsApiArticle;
 import com.osint.model.AllNewsApiSearchRequest;
+import com.osint.model.AllNewsApiSearchResponse;
 import com.osint.model.FeedSearchRequest;
 import com.osint.model.RequestedArea;
 import com.osint.model.SourceDefinition;
@@ -20,6 +22,19 @@ import org.mapstruct.ReportingPolicy;
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING,
         unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface FeedMapper {
+
+    /**
+     * Maps one fetched page to one new observation per article. The response and
+     * its articles list must be present. Empty pages produce an empty list.
+     * Pagination and envelope metadata are not article history fields; this
+     * method neither follows nextPage nor writes to MongoDB.
+     */
+    default List<FeedHistoryEntry> toHistory(AllNewsApiSearchResponse response, Instant collectedAt,
+                                           SourceChannel channel, PublisherClassification publisherClassification,
+                                           RequestedArea requestedArea) {
+        return response.articles().stream().map(article -> toHistory(article, collectedAt,
+                channel, publisherClassification, requestedArea)).toList();
+    }
 
     /**
      * Creates a new observation with a null Mongo ID. Supply collection time and

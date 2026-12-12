@@ -12,3 +12,6 @@
 # Host-local infrastructure stack and APISIX configuration.
 /compose.yaml
 /.local/
+
+# Python deployment-test bytecode.
+__pycache__/

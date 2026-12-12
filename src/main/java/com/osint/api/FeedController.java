@@ -1,0 +1,34 @@
+package com.osint.api;
+
+import com.osint.mapper.FeedMapper;
+import com.osint.model.SourceDefinition;
+import com.osint.service.FeedService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
+
+/** Queries stored collection context; does not fetch upstream news or resolve event locations. */
+@RestController
+public class FeedController {
+    private final FeedService service;
+    private final FeedMapper mapper;
+
+    public FeedController(FeedService service, FeedMapper mapper) {
+        this.service = service;
+        this.mapper = mapper;
+    }
+
+    @GetMapping(value = "/api/feeds", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Flux<SourceDefinition> byCity(@RequestParam("nationId") String nationId,
+                                         @RequestParam("regionId") String regionId,
+                                         @RequestParam("cityId") String cityId) {
+        if (nationId.isBlank() || regionId.isBlank() || cityId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Area IDs must not be blank");
+        }
+        return service.retrieveFeedsByCity(nationId, regionId, cityId).map(mapper::toResponse);
+    }
+}

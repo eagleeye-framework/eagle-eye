@@ -21,6 +21,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.core.env.Environment;
+import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -28,7 +30,8 @@ import tools.jackson.databind.node.ObjectNode;
 import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "EAGLE_EYE_TEST_MONGODB_URI", matches = ".+")
-@SpringBootTest(properties = "eagle-eye.allnewsapi.api-key=")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "eagle-eye.allnewsapi.api-key=")
 class FeedHistoryRepositoryIntegrationTest {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
@@ -40,6 +43,7 @@ class FeedHistoryRepositoryIntegrationTest {
     @Autowired FeedHistoryRepository repository;
     @Autowired JsonMapper mapper;
     @Autowired FeedMapper feedMapper;
+    @Autowired Environment environment;
 
     @Test
     void storesDistinctObservationsAndReadsThemByCity() throws Exception {
@@ -80,6 +84,23 @@ class FeedHistoryRepositoryIntegrationTest {
             assertEquals(List.of(later, earlier), history.stream().map(FeedHistoryEntry::collectedAt).toList());
             assertEquals(article, history.getFirst().article());
             assertEquals(area, history.getFirst().requestedArea());
+            var client = WebTestClient.bindToServer().baseUrl("http://127.0.0.1:"
+                    + environment.getRequiredProperty("local.server.port")).build();
+            var http = client.get().uri(uri -> uri.path("/api/feeds")
+                    .queryParam("nationId", area.nationId()).queryParam("regionId", area.regionId())
+                    .queryParam("cityId", area.cityId()).build())
+                    .exchange().expectStatus().isOk().expectBody().returnResult();
+            var items = mapper.readTree(http.getResponseBody());
+            assertEquals(2, items.size(), "same city ID in another nation must not leak into the feed");
+            var returnedIds = new java.util.HashSet<String>();
+            for (var item : items) {
+                returnedIds.add(item.get("id").asString());
+                assertEquals("pl", item.get("requestedArea").get("nationId").asString());
+                assertEquals(input, item.get("article"));
+                assertFalse(item.has("_class"));
+            }
+            assertEquals(java.util.Set.of(first.id(), second.id()), returnedIds);
+
             assertEquals(SourceChannel.API, history.getFirst().channel());
             assertEquals(PublisherClassification.UNOFFICIAL, history.getFirst().publisherClassification());
             assertNull(history.get(1).publisherClassification());

@@ -23,7 +23,7 @@ and core logic.
 - `com.osint.db.model.FeedHistoryEntry` and `FeedHistoryRepository`: Mongo article
   history records and a reactive repository; saving is not wired into the listener.
 - `com.osint.model.SourceDefinition`: one stored-history item for an Eagle Eye
-  response, with no HTTP endpoint implementation.
+  response, returned by the city-history endpoint.
 - `com.osint.mapper.FeedMapper`: a MapStruct Spring component mapping individual
   listener articles to Mongo observations and stored observations to response DTOs.
 - `com.osint.model.FeedSearchRequest` and `RequestedArea`: Eagle Eye search context,
@@ -35,7 +35,7 @@ and core logic.
 - Spring WebClient via Boot-managed `spring-boot-starter-webclient`, with Reactor
   Netty for outbound HTTP. Inject Boot's auto-configured `WebClient.Builder` and
   build the client where needed; Boot does not provide a `WebClient` instance bean.
-  The client starter does not enable an HTTP server or implement source acquisition.
+  The separate WebFlux starter enables the city-history HTTP endpoint.
 - AllNewsAPI response records generated from its AsyncAPI component schemas during
   Maven's `generate-sources` phase, in package `com.osint.model`.
 - Lombok builders on `SourceMetadata`, `SourceDefinition`, `GeographicCoverage`, `AllNewsApiSearchRequest`,
@@ -260,13 +260,12 @@ read it as null and will not match a selected-area query. Backfill would require
 knowing the original search context.
 
 `com.osint.model.SourceDefinition` is the response DTO for one stored observation:
-`id`, `requestedArea`, `collectedAt`, `channel`, `publisherClassification`, and `article`. The owner
-can return a list of these from an Eagle Eye endpoint. Project retrieved records
+`id`, `requestedArea`, `collectedAt`, `channel`, `publisherClassification`, and `article`. The city endpoint returns a JSON array of these items. Project retrieved records
 with the injected `FeedMapper` using `feedMapper.toResponse(entry)` or a reactive
 `.map(feedMapper::toResponse)`;
 this copies stored values without inferring classification, claim status, or event
 location. It has no Mongo annotations or source-configuration fields. No endpoint
-or repository query is added by the DTO.
+is added by the DTO itself; FeedController exposes the city lookup.
 
 Inject `com.osint.mapper.FeedMapper` into the service that orchestrates ingestion.
 For each article in the listener's `AllNewsApiSearchResponse.articles()`, call
@@ -418,7 +417,7 @@ Local APISIX uses pinned `apache/apisix:3.21.0-debian`, verified against the
 [file-driven standalone mode](https://apisix.apache.org/docs/apisix/deployment-modes/)
 without etcd or an Admin API, and publishes HTTP port 9080. Routes are empty;
 requests receive a route-not-found response until real routes are configured.
-Eagle Eye has no HTTP server to route to yet. Edit `.local/apisix/apisix.yaml`
+Eagle Eye now listens on container port 8080; a gateway route can target eagle-eye:8080. Edit `.local/apisix/apisix.yaml`
 when adding routes, preserving the required `#END` marker.
 
 The local MongoDB service has a persistent mongo-data volume and ping health check,
@@ -498,3 +497,47 @@ The broader ingestion flow remains planned work:
 The next implementation step is to save fetched article observations through
 FeedHistoryRepository within the provider's access and delivery limits. Polling,
 application processing, and internal publication remain separate tasks.
+
+## City history API
+
+`GET /api/feeds?nationId=pl&regionId=slaskie&cityId=katowice` returns a JSON array
+of SourceDefinition items from MongoDB. All three IDs are required and must be
+nonblank. Unknown cities return HTTP 200 with `[]`; invalid parameters return 400.
+IDs are matched as supplied, without normalization. Results describe the area
+requested during collection, not confirmed event locations, and have no guaranteed
+ordering. The endpoint does not fetch AllNewsAPI or populate history. Use the
+container's port 8080 from backbone; no application host port is published.
+
+FeedMapper.toHistory(response, collectedAt, channel, publisherClassification,
+requestedArea) maps one AllNewsApiSearchResponse page to a list of new history
+entries. It delegates each article to MapStruct, preserving original fields and
+null IDs. Empty article lists produce empty results; the response and article
+list must be present. Pagination is not followed and no persistence is performed.
+
+## GitHub workflows
+
+CI uses the existing self-hosted runner selection, JDK 27.0.1.1 and the Maven
+Wrapper. The Linux runner needs Docker, Python 3, and libatomic1 for the pinned
+Node generation tooling. CI starts a disposable MongoDB service on a dynamic port,
+enables the HTTP/Mongo integration test, runs deployment-script tests and Maven
+clean verify, validates the committed application-only manifest, and checks the
+Docker build. Artifacts are named eagle-eye-COMMIT_SHA; local infrastructure files
+are never required.
+
+Deployment runs after a merge to main, or manually from main, using the production
+GitHub environment. It packages the verified JAR in the pinned JRE image through
+.github/docker/Dockerfile.runtime and updates only the eagle-eye service. Configure
+EAGLE_EYE_ENV_FILE as a repository/environment variable (default:
+/etc/eagle-eye/eagle-eye.env). That server file supplies MONGODB_URI and any API
+credentials. For socket-mounted runners, the script can read the Docker host's
+file through a short-lived network-disabled container without logging its contents.
+The host must already provide backbone and MongoDB. MongoDB/APISIX infrastructure
+is not deployed or removed. Compose --wait checks container running state; there
+is no readiness endpoint. Version tags v* verify and publish the JAR as a GitHub
+release; creating a tag does not deploy it.
+
+Local workflow validation: actionlint and Bash syntax checks, seven deployment
+orchestration tests, and focused Java controller/mapper checks. Full Maven execution
+and real HTTP/Mongo integration still require the runner environment; the local
+Maven cache lacks build dependencies and Docker daemon access is denied. An
+in-progress owner edit in FeedListener is kept separate from these changes.

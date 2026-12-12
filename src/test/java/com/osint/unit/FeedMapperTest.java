@@ -22,6 +22,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FeedMapperTest {
     @Test
+    void mapsAnEmptyResponsePageWithoutCreatingHistory() {
+        try (var context = new AnnotationConfigApplicationContext("com.osint.mapper")) {
+            var mapper = context.getBean(FeedMapper.class);
+            var response = JsonMapper.builder().build().readValue(
+                    "{\"totalArticles\":0,\"currentPage\":1,\"nextPage\":null,\"articles\":[]}",
+                    AllNewsApiSearchResponse.class);
+            assertTrue(mapper.toHistory(response, Instant.parse("2026-12-12T10:00:00Z"),
+                    SourceChannel.API, null, null).isEmpty());
+        }
+    }
+
+    @Test
     void mapsEveryListenerArticleWithoutInferringPublisherClassificationOrLocation() throws Exception {
         try (var context = new AnnotationConfigApplicationContext("com.osint.mapper")) {
             var mapper = context.getBean(FeedMapper.class);
@@ -32,8 +44,7 @@ class FeedMapperTest {
             var response = jsonMapper.treeToValue(input, AllNewsApiSearchResponse.class);
             var collectedAt = Instant.parse("2026-12-12T10:00:00Z");
 
-            var history = response.articles().stream().map(article -> mapper.toHistory(
-                    article, collectedAt, SourceChannel.API, null, null)).toList();
+            var history = mapper.toHistory(response, collectedAt, SourceChannel.API, null, null);
 
             assertEquals(10, history.size());
             for (int i = 0; i < history.size(); i++) {
