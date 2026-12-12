@@ -1,4 +1,5 @@
 /target/
+/tools/model-generation/node_modules/
 /out/
 /.idea/
 *.iml
@@ -7,3 +8,10 @@
 .env.*
 !.env.example
 *.log
+
+# Host-local infrastructure stack and APISIX configuration.
+/compose.yaml
+/.local/
+
+# Python deployment-test bytecode.
+__pycache__/

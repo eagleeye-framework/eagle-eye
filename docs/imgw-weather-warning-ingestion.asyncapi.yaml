@@ -1,0 +1,175 @@
+asyncapi: 3.1.0
+info:
+  title: Eagle Eye IMGW weather warning ingestion
+  version: 0.1.0
+  description: >-
+    Planned ingestion of IMGW meteorological warnings into raw items for Kafka publication.
+    Ingestion and publication are not implemented.
+    IMGW input schemas describe the supplied sample, not a provider-guaranteed schema.
+    The x-imgw-mapping extension documents a proposed mapping; it is not executable.
+defaultContentType: application/json
+servers:
+  localKafka:
+    host: localhost:9092
+    protocol: kafka
+    description: Default bootstrap address; overridden by KAFKA_BOOTSTRAP_SERVERS.
+channels:
+  rawItems:
+    address: eagle-eye.raw-items
+    description: Default topic; overridden by EAGLE_EYE_RAW_ITEM_TOPIC.
+    servers:
+      - $ref: '#/servers/localKafka'
+    messages:
+      rawSourceItem:
+        $ref: '#/components/messages/RawSourceItem'
+operations:
+  publishRawItem:
+    action: send
+    channel:
+      $ref: '#/channels/rawItems'
+    summary: Planned handoff of one raw item to Kafka.
+    messages:
+      - $ref: '#/channels/rawItems/messages/rawSourceItem'
+components:
+  messages:
+    RawSourceItem:
+      name: RawSourceItem
+      title: Raw source report
+      payload:
+        $ref: '#/components/schemas/RawSourceItem'
+  schemas:
+    ImgwWarningsResponse:
+      type: array
+      description: HTTP GET response; this upstream endpoint is polled, not a Kafka channel.
+      items:
+        $ref: '#/components/schemas/ImgwWarning'
+    ImgwWarning:
+      type: object
+      description: >-
+        Field names and types observed in the user-supplied IMGW sample.
+        Required fields are intentionally not inferred from two examples.
+        Unknown fields are allowed. Numeric-looking upstream values remain strings.
+      additionalProperties: true
+      properties:
+        id:
+          type: string
+        nazwa_zdarzenia:
+          type: string
+        stopien:
+          type: string
+        prawdopodobienstwo:
+          type: string
+        obowiazuje_do:
+          $ref: '#/components/schemas/ImgwLocalTimestamp'
+        obowiazuje_od:
+          $ref: '#/components/schemas/ImgwLocalTimestamp'
+        opublikowano:
+          $ref: '#/components/schemas/ImgwLocalTimestamp'
+        tresc:
+          type: string
+        komentarz:
+          type: string
+        biuro:
+          type: string
+        teryt:
+          type: array
+          description: Upstream area identifiers; retain as supplied, without resolving places.
+          items:
+            type: string
+    ImgwLocalTimestamp:
+      type: string
+      description: >-
+        Upstream local timestamp without a UTC offset. Preserve the original value;
+        confirm the provider timezone before converting to an Instant.
+      pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
+    RawSourceItem:
+      type: object
+      description: >-
+        Proposed JSON representation of com.osint.ingestion.RawSourceItem.
+        Optional upstream properties may be absent or null. No serializers or
+        runtime schema enforcement are implemented by this contract.
+      additionalProperties: false
+      required:
+        - sourceId
+        - ingestedAt
+      properties:
+        sourceId:
+          type: string
+          minLength: 1
+          description: Stable ID of the configured source; attribution comes from its metadata.
+        upstreamItemId:
+          type: [string, 'null']
+        originalUri:
+          type: [string, 'null']
+          format: uri
+        title:
+          type: [string, 'null']
+        text:
+          type: [string, 'null']
+        publishedAt:
+          type: [string, 'null']
+          format: date-time
+        ingestedAt:
+          type: string
+          format: date-time
+x-imgw-mapping:
+  status: proposed
+  executable: false
+  upstream:
+    method: GET
+    url: https://danepubliczne.imgw.pl/api/data/warningsmeteo
+    documentation: https://danepubliczne.imgw.pl/pl/apiinfo
+    responseSchema: '#/components/schemas/ImgwWarningsResponse'
+    sampleFile: ./examples/imgw-warnings.json
+    sampleProvenance: User-supplied API response; not a new live fetch.
+  proposedSource:
+    sourceId: pl-imgw-weather-warnings
+    displayName: IMGW meteorological warnings
+    publisherClassification: OFFICIAL
+    channel: API
+    deliveryMode: POLL
+    coverage:
+      scope: NATION
+      nationId: pl
+      regionId: null
+      cityId: null
+  cardinality: One RawSourceItem per warning in the response array.
+  fields:
+    sourceId:
+      from: Configured SourceDefinition.sourceId.
+    upstreamItemId:
+      from: id
+      transformation: None; retain the supplied string.
+    originalUri:
+      value: null
+      reason: The sample supplies no item URI; do not invent one from the collection endpoint.
+    title:
+      from: nazwa_zdarzenia
+      transformation: None; retain the decoded JSON string without trimming or translation.
+    text:
+      from: tresc
+      transformation: None; retain the decoded JSON string without trimming or translation.
+    publishedAt:
+      from: opublikowano
+      transformation: Parse using a confirmed provider timezone, then convert to an Instant.
+      confirmedTimeZone: null
+      status: blocked-pending-timezone-verification
+      missingValue: null
+      invalidValuePolicy: Report a mapping failure; do not replace a supplied timestamp with null or ingestion time.
+    ingestedAt:
+      from: Reception time supplied by the ingestion clock.
+  fieldsWithoutRawSourceItemSlots:
+    - stopien
+    - prawdopodobienstwo
+    - obowiazuje_do
+    - obowiazuje_od
+    - komentarz
+    - biuro
+    - teryt
+  retentionDecision: >-
+    RawSourceItem is a partial projection. Decide how to retain the complete upstream
+    warning, including unknown fields, before implementing lossless end-to-end ingestion.
+    This contract does not add fields to the existing Java record or silently discard data.
+  geography: >-
+    NATION coverage describes the source. Keep teryt as location evidence separately;
+    do not infer an individual event location or city relevance from source coverage.

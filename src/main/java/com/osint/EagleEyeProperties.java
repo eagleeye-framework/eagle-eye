@@ -2,7 +2,7 @@ package com.osint;
 
 import java.util.List;
 
-import com.osint.source.SourceDefinition;
+import com.osint.source.SourceMetadata;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -10,6 +10,6 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("eagle-eye")
 public record EagleEyeProperties(
         String rawItemTopic,
-        @DefaultValue List<SourceDefinition> sources
+        @DefaultValue List<SourceMetadata> sources
 ) {
 }

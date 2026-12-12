@@ -1,6 +1,6 @@
 package com.osint.source;
 
-/** Geographic coverage level of a source feed. */
+/** Geographic level used for source coverage and requested feed areas. */
 public enum GeographicScope {
     CITY,
     REGION,
