@@ -1,0 +1,12 @@
+{
+  "name": "eagle-eye-model-generation",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "generate": "node generate-models.cjs"
+  },
+  "dependencies": {
+    "@asyncapi/modelina": "5.10.1",
+    "yaml": "2.9.1"
+  }
+}

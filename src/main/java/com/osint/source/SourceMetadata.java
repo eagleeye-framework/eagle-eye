@@ -7,7 +7,7 @@ import lombok.Builder;
 /**
  * Metadata for a public source, without credentials or ingestion behavior.
  *
- * @param sourceId stable, application-assigned ID referenced by raw items
+ * @param sourceId stable, application-assigned ID for a configured source
  * @param displayName human-readable source name
  * @param endpoint public upstream endpoint URI
  * @param publisherClassification publisher category, independent of channel or claim verification
@@ -16,7 +16,7 @@ import lombok.Builder;
  * @param coverage geographic scope and area keys, or null when not yet assigned
  */
 @Builder
-public record SourceDefinition(
+public record SourceMetadata(
         String sourceId,
         String displayName,
         URI endpoint,

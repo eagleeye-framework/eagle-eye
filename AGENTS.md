@@ -9,8 +9,39 @@
 - `src/main/java/com/osint/EagleEyeApplication.java`: application entry point.
 - `src/main/java/com/osint/EagleEyeProperties.java`: application configuration binding.
 - `com.osint.source`: source metadata and category enums.
-- `com.osint.ingestion`: raw source items and the unwired publication interface.
+- `com.osint.source.SourceMetadata`: configured source registry entries.
+- `com.osint.model.SourceDefinition`: one stored-article response item for the
+  owner-implemented Eagle Eye API; FeedMapper.toResponse(entry) projects a history record.
+- `com.osint.model.FeedSearchRequest` and `RequestedArea`: Eagle Eye's search
+  expression and selected area; distinct from the provider's query parameters.
+- `com.osint.mapper.FeedMapper`: MapStruct-generated Spring component for individual
+  provider articles → history observations → response DTOs. Inject the interface.
+- `com.osint.ingestion`: the manually invoked AllNewsAPI FeedListener.
+- `com.osint.allnewsapi.AllNewsApiProperties`: bound endpoint and API key settings.
+- `com.osint.db.model.FeedHistoryEntry`: Mongo article snapshots with collection time.
+- `com.osint.db.repository.FeedHistoryRepository`: reactive Mongo history storage/lookup.
 - `src/main/resources/application.yml`: default settings and environment placeholders.
+- `compose.yaml`: complete stack, including `compose.eagle-eye.yaml` and Kafka.
+- `compose.eagle-eye.yaml`: application-only deployment; `Dockerfile` builds through
+  the Maven Wrapper on the selected JDK and runs on the matching JRE.
+- `.env.example`: committed deployment template. `.env`: host-specific, ignored by
+  Git and excluded from the Docker build context. Never stage it or force-add it.
+- `docs/imgw-weather-warning-ingestion.asyncapi.yaml`: IMGW weather warning ingestion
+  contract, upstream schemas, planned Kafka publication, and descriptive field mappings.
+- `docs/allnewsapi-news-search-response.asyncapi.yaml`: AllNewsAPI HTTP search
+  response schemas and supplied sample metadata only. Keep this provider contract
+  independent of application models and future internal transport.
+- `tools/model-generation/`: pinned Modelina/YAML dependencies, npm lockfile, and
+  a build-only record generation script. Maven installs Node/npm under `target/`,
+  runs generation in `generate-sources`, and registers
+  `target/generated-sources/allnewsapi/` as a compile source root.
+- `com.osint.model`: generated provider response records and the
+  hand-maintained AllNewsApiSearchRequest query record in src/main/java. Edit the
+  response contract rather than generated Java files; do not commit generated output or node_modules.
+- Name future AsyncAPI files after their source or domain and responsibility, using
+  the `.asyncapi.yaml` suffix. `docs/examples/`: supplied upstream samples.
+- `src/test/java/com/osint/unit/` and `src/test/java/com/osint/integration/`:
+  reserved test packages under Maven's standard test source root.
 - Create packages only when there is a concrete type to put in them. Keep all
   application packages under `com.osint`.
 
@@ -24,6 +55,7 @@ match an installed tool. IDE project SDK and Maven runner must also use JDK 27.
 
 ```bash
 ./mvnw --version
+./mvnw generate-sources
 ./mvnw verify
 ./mvnw spring-boot:run
 # Alternatively, after verify:
@@ -33,8 +65,18 @@ java -jar target/eagle-eye-0.1.0.jar
 On Windows use `mvnw.cmd`. Stop a foreground run with Ctrl+C. A smoke check must
 reach `Started EagleEyeApplication` with default settings, no credentials,
 an empty source registry, and no Kafka broker. Stop the process afterward.
-No HTTP endpoint exists in this scaffold. Add tests for concrete behavior or
+No HTTP endpoint exists in this scaffold. The generated-model regression test
+deserializes the supplied response with Jackson 3 and checks unknown-field retention.
+Add tests for concrete behavior or
 regressions; avoid tests that simply restate records and enums.
+
+For containers use Docker Compose 2.20 or newer. Run
+`docker compose --env-file .env config --quiet` before
+`docker compose --env-file .env up -d --build`. For application-only deployment,
+add `-f compose.eagle-eye.yaml` and set an external Kafka bootstrap address.
+The bundled broker is one persistent KRaft node with no host-published ports;
+topic auto-creation is disabled. Preserve its cluster ID with its data volume.
+Do not add automatic topic provisioning or a dummy application health endpoint.
 
 When changing versions, verify the latest stable compatible Spring Boot, GA JDK,
 Maven, and Wrapper releases using official release notes, compatibility docs,
@@ -45,28 +87,78 @@ README.md and keep any build/toolchain configuration consistent.
 
 ## Implementation boundary
 
-This milestone implements only framework bootstrap, configuration binding,
-records, enums, and the publication interface. Apply KISS, DRY, and YAGNI.
+This milestone includes framework bootstrap, configuration binding, records,
+enums, the assigned AllNewsAPI URI wiring, and Mongo model/repository support.
+Apply KISS, DRY, and YAGNI.
 Prefer direct configuration and small types over speculative abstractions.
+AsyncAPI schemas and x-imgw-mapping document contracts only;
+they do not implement runtime mapping. Keep Java records and documented message shapes consistent.
+The AllNewsAPI component schemas also generate compile-time Java records through
+Modelina. Generation adds data types only, without acquisition or internal publication.
+The small record preset emits Jackson property names and any-getter/any-setter
+annotations so snake_case fields and unknown upstream fields survive binding.
+Confirm upstream timestamp semantics and decide how to retain provider-specific
+fields before implementing ingestion. Source coverage never establishes event location.
+AllNewsAPI country/region describe publisher geography; its AI annotations do not
+verify claims or resolve places. Preserve truncated content as returned without
+substituting descriptions or AI summaries. Its sample has no article ID and uses
+offset timestamps with a space separator; do not infer IDs or a default timezone.
 Use Boot-managed Jackson 3 through its Jackson starter and inject the
 auto-configured JsonMapper when JSON behavior is implemented. Keep models as
 records; Lombok @Builder supplies named construction for source metadata and raw
 items. Keep Lombok on the compiler's annotation processor path and excluded from
 the executable jar. Do not add custom JSON adapters without a concrete need.
+MapStruct and lombok-mapstruct-binding are pinned on the compiler processor path.
+Run compile or verify to generate implementations in target/generated-sources/annotations;
+do not edit or commit them. Unmapped target fields must fail compilation. FeedMapper
+accepts collection time, independent labels, and requestedArea explicitly;
+requestedArea records search context, never a resolved event location. Unknown
+metadata stays null and the full provider article is retained without conversion.
+Map each response article separately. Mapping does not perform I/O or save records.
+FeedMapper.toAllNewsApiRequest maps FeedSearchRequest.query to q and searches
+title, description, and content. Keep internal place IDs out of upstream parameters;
+AllNewsAPI has no city parameter. Do not copy requested nation/region IDs into its
+publisher country/region filters. Area resolution, validation, and event relevance
+checking remain unimplemented; the caller supplies the place IDs and search expression.
+Outbound HTTP support uses Boot-managed spring-boot-starter-webclient. FeedListener
+injects Boot's WebClient.Builder and JsonMapper, builds /search query parameters
+from the request record, and supplies the configured ALLNEWS_API_KEY. No shared
+WebClient bean or HTTP server is provided. Default startup must make no news requests.
+An absent key fails only an explicit request; never log credential-bearing URIs.
+The optional .env import uses Java properties syntax: use unquoted values.
+Compose passes ALLNEWS_API_KEY, ALLNEWS_API_BASE_URL, and MONGODB_URI explicitly.
+MongoDB is external to the bundled Compose stack. Its reactive starter and driver
+versions are Boot-managed. FeedHistoryEntry retains the full provider article and
+publisher attribution, with collection time separate from publication time. Each
+observation also stores channel and publisherClassification independently. Keep
+undetermined classification null rather than inferring it from the aggregator.
+History entries and SourceDefinition retain RequestedArea as a nested value with
+scope and parent-scoped nation/region/city IDs. Repository queries target
+requestedArea.* and include the nation for regions and nation+region for cities.
+They group observations by collection context, not confirmed event geography.
+Older flat city/region/country fields are not backfilled into requestedArea: their
+meaning cannot be inferred. No event-location field is populated by the mapper.
+SourceDefinition exposes stored values without database annotations, source
+configuration, event geolocation, or claim verification. A new
+null ID permits a separate history observation of the same URL. Keep the repository
+separate from the HTTP listener; automatic saving and retention policies await
+the owner's implementation. The opt-in Mongo integration test uses
+EAGLE_EYE_TEST_MONGODB_URI and deletes only records it created.
 
-Leave HTTP/RSS/social clients, scheduling, polling, webhook handlers, upstream
+Beyond the assigned AllNewsAPI request wiring, leave other HTTP/RSS/social clients,
+scheduling, polling, webhook handlers, upstream
 subscriptions, source discovery, parsing, geographic filtering, normalization,
 deduplication, credibility scoring, AI enrichment, Kafka publishing/consumption,
-topic provisioning, persistence, public endpoints, and SSE for the owner.
+topic provisioning, persistence orchestration, public endpoints, and SSE for the owner.
 Do not add Kafka Streams, Spring Cloud Stream, fake adapters, dummy endpoints,
 placeholder beans, canned results, or UnsupportedOperationException stubs.
 
 Publisher classification and channel are independent. `OFFICIAL` + `SOCIAL`
 is valid; publisher classification does not verify claims. Preserve upstream
 raw fields without normalization or fallback values. Missing upstream fields
-use null as documented on RawSourceItem.
+use null for absent upstream values as documented by the provider records.
 
-SourceDefinition coverage uses GeographicScope (CITY, REGION, NATION, GLOBAL)
+SourceMetadata coverage uses GeographicScope (CITY, REGION, NATION, GLOBAL)
 and GeographicCoverage with stable nation/region/city IDs. City coverage carries
 all three IDs, regional coverage carries nation and region, national coverage
 carries nation, and global coverage carries no area IDs. Region and city keys

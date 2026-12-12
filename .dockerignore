@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!pom.xml
+!mvnw
+!.mvn/
+!.mvn/**
+!docs/
+!docs/allnewsapi-news-search-response.asyncapi.yaml
+!docs/examples/
+!docs/examples/allnewsapi-news-search-response.json
+!tools/
+!tools/model-generation/
+!tools/model-generation/package.json
+!tools/model-generation/package-lock.json
+!tools/model-generation/generate-models.cjs
+!src/
+!src/**

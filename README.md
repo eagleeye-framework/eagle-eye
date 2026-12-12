@@ -5,7 +5,9 @@ A Java service for a live feed of public reports at city, regional, and country 
 Eagle Eye is the ingestion service for Milestone 1 of a regional OSINT platform.
 It will collect public reports about events in a configured region from official
 institutions, unofficial publishers, and social platforms. This repository
-currently contains the scaffold; the owner will implement ingestion and core logic.
+contains the framework, provider models, a manually invoked AllNewsAPI HTTP path,
+and a Mongo history model/repository. The owner implements ingestion orchestration
+and core logic.
 
 ## Scaffold contents
 
@@ -13,16 +15,31 @@ currently contains the scaffold; the owner will implement ingestion and core log
   coordinates `com.osint:eagle-eye` and application name `eagle-eye`.
 - `pom.xml`, Maven Wrapper scripts/properties, `.gitignore`, and `AGENTS.md`.
 - `EagleEyeProperties`, bound to the `eagle-eye` configuration prefix.
-- `com.osint.source`: `SourceDefinition`, `PublisherClassification`
+- `com.osint.source`: `SourceMetadata`, `PublisherClassification`
   (`OFFICIAL`, `UNOFFICIAL`), `SourceChannel` (`API`, `RSS`, `SOCIAL`), and
   `DeliveryMode` (`POLL`, `WEBHOOK`, `STREAM`), `GeographicScope`
   (`CITY`, `REGION`, `NATION`, `GLOBAL`), and `GeographicCoverage`.
-- `com.osint.ingestion`: `RawSourceItem` and an unwired `RawItemPublisher` interface.
+- `com.osint.ingestion.FeedListener`: configured AllNewsAPI GET /search calls.
+- `com.osint.db.model.FeedHistoryEntry` and `FeedHistoryRepository`: Mongo article
+  history records and a reactive repository; saving is not wired into the listener.
+- `com.osint.model.SourceDefinition`: one stored-history item for an Eagle Eye
+  response, with no HTTP endpoint implementation.
+- `com.osint.mapper.FeedMapper`: a MapStruct Spring component mapping individual
+  listener articles to Mongo observations and stored observations to response DTOs.
+- `com.osint.model.FeedSearchRequest` and `RequestedArea`: Eagle Eye search context,
+  kept separate from AllNewsAPI's supported query parameters and publisher geography.
 - Spring for Apache Kafka via Boot's Kafka starter, with no producer, consumer,
   listener, or topic provisioning implemented.
 - Jackson 3 via `spring-boot-starter-jackson`, using Boot's auto-configured
   `JsonMapper` and native record support. No custom serializers or parsing logic.
-- Lombok builders on `SourceDefinition`, `GeographicCoverage`, and `RawSourceItem`
+- Spring WebClient via Boot-managed `spring-boot-starter-webclient`, with Reactor
+  Netty for outbound HTTP. Inject Boot's auto-configured `WebClient.Builder` and
+  build the client where needed; Boot does not provide a `WebClient` instance bean.
+  The client starter does not enable an HTTP server or implement source acquisition.
+- AllNewsAPI response records generated from its AsyncAPI component schemas during
+  Maven's `generate-sources` phase, in package `com.osint.model`.
+- Lombok builders on `SourceMetadata`, `SourceDefinition`, `GeographicCoverage`, `AllNewsApiSearchRequest`,
+  and `FeedHistoryEntry`
   for named construction.
   Records retain their canonical constructors and immutable components. Lombok
   is a compile-time dependency and annotation processor, excluded from the
@@ -55,12 +72,10 @@ represents national coverage. Coverage describes the source feed; individual
 report locations, grouping operations, and rules for including broad sources in
 local feeds remain planned work. This geographic scope does not control access.
 
-Raw items carry a source ID, upstream item ID, original URI, title, text, upstream
-publication time, and ingestion time. The upstream ID, URI, title, text, and
-publication time may be null if absent upstream. Strings and URIs are retained
-without normalization, and missing publication times are not replaced with the
-ingestion time. Source ID and ingestion time are expected to be present; this
-scaffold adds no validation or transformation logic.
+Provider articles retain their original title, content, publication string,
+publisher attribution, link, and other fields. History entries wrap that complete
+article with a separate collection time and Mongo ID. No event location, source
+verification, normalization, or missing publication time is inferred.
 
 ## Selected versions
 
@@ -74,6 +89,16 @@ Release information checked on 2026-12-12:
 | Maven Wrapper tooling | 3.3.4, `only-script` | [Current stable release](https://maven.apache.org/tools/wrapper/download.cgi), [Maven Central plugin](https://central.sonatype.com/artifact/org.apache.maven.plugins/maven-wrapper-plugin/3.3.4) |
 | Jackson | 3.1.8, Boot-managed | [Managed dependency coordinates](https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html), [JSON integration](https://docs.spring.io/spring-boot/reference/features/json.html) |
 | Lombok | 1.18.48, Boot-managed | [Managed dependency coordinates](https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html), [JDK 27 support](https://projectlombok.org/changelog), [Maven Central](https://central.sonatype.com/artifact/org.projectlombok/lombok/1.18.48) |
+| MapStruct | 1.6.3 | [Latest stable release](https://mapstruct.org/documentation/reference-guide/), [Maven Central](https://central.sonatype.com/artifact/org.mapstruct/mapstruct/1.6.3); 1.7 beta excluded |
+| Lombok–MapStruct binding | 0.2.0, annotation processor only | [Compatibility/setup](https://mapstruct.org/documentation/stable/reference/html/#_lombok), [Maven Central](https://central.sonatype.com/artifact/org.projectlombok/lombok-mapstruct-binding) |
+| Spring Data MongoDB / MongoDB Java driver | 5.2.0 / 5.13.0, Boot-managed | [Boot Mongo support](https://docs.spring.io/spring-boot/reference/data/nosql.html), [managed coordinates](https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html) |
+| Modelina | 5.10.1 | [Official stable release](https://github.com/asyncapi/modelina/releases/tag/v5.10.1), [npm package](https://www.npmjs.com/package/%40asyncapi/modelina) |
+| YAML parser for generation | 2.9.1 | [Official release](https://github.com/eemeli/yaml/releases/tag/v2.9.1) |
+| Node / npm for generation only | 26.15.0 / 12.2.3 | [Node distribution index](https://nodejs.org/dist/index.json), [npm release](https://github.com/npm/cli/releases/tag/v12.2.3); Node 27 is Alpha and excluded |
+| Frontend Maven Plugin | 2.0.2 | [Maven Central](https://central.sonatype.com/artifact/com.github.eirslett/frontend-maven-plugin/2.0.2), [release tag](https://github.com/eirslett/frontend-maven-plugin/releases/tag/frontend-plugins-2.0.2) |
+| Build Helper Maven Plugin | 3.6.2, Boot-managed | [Official plugin documentation](https://www.mojohaus.org/build-helper-maven-plugin/), [Maven Central](https://central.sonatype.com/artifact/org.codehaus.mojo/build-helper-maven-plugin/3.6.2) |
+| Container build / runtime | Temurin `27.0.1.1_4-jdk-resolute` / `27.0.1.1_4-jre-resolute` | [Official image tags](https://github.com/docker-library/official-images/blob/master/library/eclipse-temurin) |
+| Bundled Kafka broker | 4.4.0 | [Official release and Docker image](https://kafka.apache.org/downloads/), [single-node example](https://github.com/apache/kafka/blob/4.4.0/docker/examples/docker-compose-files/single-node/plaintext/docker-compose.yml) |
 
 [Boot 4.2.0 supports Java through 27 and Maven 3.6.3 or later](https://docs.spring.io/spring-boot/system-requirements.html).
 [Maven 3.9 requires Java 8 or later](https://maven.apache.org/download.cgi).
@@ -85,22 +110,23 @@ Maven 3.10.3 distribution. [Maven 3.9.16 retains this compatibility class](https
 The wrapper therefore uses the latest maintained
 3.9 release, 3.9.16, as an IDE compatibility constraint. Revisit this pin when
 the IDE importer supports Maven 3.10. Maven 4 remains a prerelease and is
-excluded. Boot manages Spring for Apache Kafka, Jackson,
-Lombok, and the build plugin versions; there are no unmanaged direct application
-dependencies or build plugins. The Java compiler release and Maven distribution
+excluded. Boot manages Spring for Apache Kafka, Jackson, Spring WebClient,
+Reactor Netty, Lombok, the test starter, and the existing build plugins, including
+Build Helper. Frontend Maven Plugin is pinned separately; Modelina, YAML, Node,
+and npm are build-only tools, with npm dependencies locked in package-lock.json.
+There are no unmanaged direct application dependencies. The Java compiler release and Maven distribution
 version are pinned. The compiler explicitly registers Lombok for annotation
 processing, as required on JDK 23 and later by
 [Lombok's Maven setup](https://projectlombok.org/setup/maven).
 
-The scaffold environment could read official release documentation and Central's
-catalog through web lookup, but shell DNS access to Maven Central was unavailable.
-The selected Maven distribution artifact could not be independently retrieved or
-verified in Central. `./mvnw verify` was attempted and stopped at that download,
-before compilation. The shell uses JDK 25; no JDK 27 installation was found, and
-the JDK download also failed DNS resolution. Build and startup verification on
-the selected toolchain therefore remain pending. POM XML, YAML, wrapper shell
-syntax, and authored-file whitespace checks passed; these are not a successful
-build or smoke test. No application process was started.
+The host shell uses JDK 25 and cannot resolve Maven Central, so a native host build
+remains unverified. The Docker build successfully downloaded pinned Maven 3.9.16
+and ran `./mvnw -B -ntp verify` on Temurin JDK 27.0.1.1. The resulting container
+reached `Started EagleEyeApplication` with the default profile, an empty source
+registry, no credentials, and no Kafka broker. Those earlier checks predate the
+generated-model regression tests and do not verify the current in-progress client code.
+POM XML, YAML, wrapper shell syntax, AsyncAPI/sample validation, and whitespace
+checks also passed.
 
 ## Configuration
 
@@ -114,6 +140,9 @@ Defaults are in `src/main/resources/application.yml`; no local profile is needed
 | `spring.kafka.admin.auto-create` | Standard Boot overrides | `false`; no startup topic provisioning |
 | `eagle-eye.raw-item-topic` | `EAGLE_EYE_RAW_ITEM_TOPIC` | `eagle-eye.raw-items`; bound for future publishing |
 | `eagle-eye.sources` | Standard Boot external configuration | Empty list; bound source metadata only |
+| `eagle-eye.allnewsapi.base-url` | `ALLNEWS_API_BASE_URL` | `https://api.allnewsapi.com` |
+| `eagle-eye.allnewsapi.api-key` | `ALLNEWS_API_KEY` | Empty; required only when requesting articles |
+| `spring.mongodb.uri` | `MONGODB_URI` | `mongodb://localhost:27017/eagle_eye` |
 
 Source entries bind `source-id`, `display-name`, `endpoint`,
 `publisher-classification`, `channel`, `delivery-mode`, and optional `coverage`
@@ -167,23 +196,321 @@ resolved Maven version is 3.9.16, rather than a manually selected 3.10 installat
 The project SDK, Maven importer JDK, and Maven runner JRE must use JDK 27 for the
 selected Java release; the local JDK 25 cannot compile Java release 27.
 
+## AllNewsAPI connection and Mongo history
+
+Put `ALLNEWS_API_KEY` in the ignored `.env`, using an unquoted value. Spring loads
+the working directory's `.env` through an optional properties-file import; exported
+environment variables override the file. Compose explicitly forwards the key to
+the application. `.env.example` contains only a blank template. The configured
+key takes precedence over any `apiKey` in the request object.
+
+FeedListener builds `https://api.allnewsapi.com/search` with the request record's
+non-null query parameters. URI template expansion encodes reserved characters in
+keys and query expressions. For the supplied example, pass a request with
+`q=technology`, `lang=en`, `country=us`, and `max=10`; those filters are not global
+client defaults. No credentials or news requests are needed at startup. Do not log
+the expanded URI, because the provider authenticates through a query parameter.
+
+AllNewsAPI has no `city` parameter. Eagle Eye's own request carries a selected area
+and a separate search expression. For example, a future Eagle Eye endpoint could accept:
+
+```json
+{
+  "requestedArea": {
+    "scope": "CITY",
+    "nationId": "pl",
+    "regionId": "slaskie",
+    "cityId": "katowice"
+  },
+  "query": "Katowice"
+}
+```
+
+This is the `FeedSearchRequest` shape; no endpoint is implemented. Place IDs are
+application keys, scoped by their parent areas. REGION requires nation and region;
+NATION requires nation; GLOBAL has no area IDs. Resolving/validating these IDs and
+selecting search aliases remain caller responsibilities. Do not use a raw place
+name alone as a globally unique ID.
+
+`feedMapper.toAllNewsApiRequest(request)` creates provider parameters
+`q=Katowice&attributes=title,description,content`. It does not send `city`, internal
+IDs, or `requestedArea`, and does not infer publisher-country or region filters
+from the selected area. The existing provider DTO can still be constructed directly
+for advanced provider filters. The listener accepts only that provider DTO.
+The requested area is stored alongside each article as search context: collecting
+an article during a Katowice search does not establish that its event happened there.
+Publisher geography and optional AI place mentions remain upstream metadata;
+event location/relevance resolution is separate, unimplemented work.
+
+`FeedHistoryEntry` in `com.osint.db.model` stores one article observation in
+`feed_history`: its Mongo `id`, `requestedArea`, `collectedAt` Instant, `channel`, independent
+`publisherClassification`, and the complete generated article record, including
+the original publisher and unknown provider fields. Classification can remain
+null when undetermined; AllNewsAPI's aggregator role does not classify the
+original article publisher or establish claim verification.
+Insert a new record with null ID to retain another observation of the same URL;
+this is not an immutable audit log and saving an existing ID can update it.
+`FeedHistoryRepository` is reactive and queries the stored requested-area IDs.
+City queries include nation, region, and city; regional queries include nation
+and region; national queries include nation. These group collection contexts,
+without asserting event relevance or ordering results. Earlier flat geography
+fields are not migrated automatically; existing records without requestedArea
+read it as null and will not match a selected-area query. Backfill would require
+knowing the original search context.
+
+`com.osint.model.SourceDefinition` is the response DTO for one stored observation:
+`id`, `requestedArea`, `collectedAt`, `channel`, `publisherClassification`, and `article`. The owner
+can return a list of these from an Eagle Eye endpoint. Project retrieved records
+with the injected `FeedMapper` using `feedMapper.toResponse(entry)` or a reactive
+`.map(feedMapper::toResponse)`;
+this copies stored values without inferring classification, claim status, or event
+location. It has no Mongo annotations or source-configuration fields. No endpoint
+or repository query is added by the DTO.
+
+Inject `com.osint.mapper.FeedMapper` into the service that orchestrates ingestion.
+For each article in the listener's `AllNewsApiSearchResponse.articles()`, call
+`feedMapper.toHistory(article, collectedAt, channel, publisherClassification, request.requestedArea())`.
+Supply a collection `Instant` and independent metadata; leave undetermined values
+null. The mapper leaves the Mongo ID null for a new observation and retains the
+complete article, including unknown fields, truncated content, and original
+publication strings. AllNewsAPI's country/region are publisher geography and are
+never copied into requestedArea. Search keywords or filters alone do not establish
+an event location. The response exposes requestedArea under that explicit name,
+alongside the stored article and independent labels. No event location is inferred.
+
+MapStruct generates the Spring implementation during Maven compilation under
+`target/generated-sources/annotations`; run `./mvnw compile` or `./mvnw verify`
+and reload Maven in the IDE. Maven configures both MapStruct and the Lombok binding
+processor. Generated code is ignored by Git. Unmapped target fields fail the build.
+Mapping performs no HTTP requests or repository saves; listener/service wiring
+remains the owner's task. The mapper tests cover Spring injection, all ten sample
+articles, unknown fields, independent labels, search-context round trips, and
+provider requests without unsupported city/internal area parameters.
+
+The former configured-source `SourceDefinition` is now `SourceMetadata` in
+`com.osint.source`. Its seven metadata fields and the `eagle-eye.sources` YAML
+shape are unchanged. Coverage belongs to configuration metadata and is not added
+to the stored-article response. Existing history records without the new labels
+read them as null; the schema change does not backfill classifications.
+
+For the requested-area change, JDK 27.0.1.1 compiled all production and test Java
+sources with MapStruct 1.6.3, Lombok 1.18.48, and binding 0.2.0. Eight unit regression
+methods passed through a direct runner, including Spring mapper discovery, request
+encoding, and source configuration binding. Spring Data also parsed all nested
+requested-area query paths successfully. Full `./mvnw verify` is currently blocked
+by missing frontend-plugin dependencies and the read-only local Maven cache;
+the first missing artifact is `com.github.eirslett:frontend-plugin-core:2.0.2`.
+The listener is fetch-only, with persistence orchestration left for the owner.
+Earlier real-Mongo validation predates requestedArea. The updated integration test,
+including same-city-ID isolation across nations, was compiled but not rerun because
+Docker access is unavailable in this session. No authenticated upstream call was made.
+
+The listener's persistence TODO remains for the owner: creating the document and
+repository does not automatically save HTTP responses. The existing retry delay
+also does not schedule hourly polling. No deduplication, expiry, automatic indexes,
+or Mongo server provisioning is added. Set `MONGODB_URI` to a reachable MongoDB
+server; from a container, localhost addresses that container, not the host.
+
+Run the optional real-Mongo repository check against a dedicated test database:
+
+```bash
+EAGLE_EYE_TEST_MONGODB_URI=mongodb://localhost:27017/eagle_eye_test ./mvnw -Dtest=FeedHistoryRepositoryIntegrationTest test
+```
+
+It checks mapper output, distinct history IDs, city lookup, and full article round trips, then deletes
+its own records. Without that variable the integration test is skipped. Unit tests
+check URI encoding, configured credentials, omitted parameters, and missing-key behavior
+without contacting AllNewsAPI.
+
+Validation on 2026-12-12 passed Maven `verify` on JDK 27.0.1.1, four unit checks,
+the separately enabled repository test against a disposable MongoDB 8.0.17 server,
+and both Compose configuration checks. Default startup reached
+`Started EagleEyeApplication` without an API key, broker, or Mongo server; the
+Mongo driver reported the unavailable default localhost connection, as expected.
+No authenticated AllNewsAPI call was made. Test containers were stopped and removed.
+
+## Generated AllNewsAPI response models
+
+Run `./mvnw generate-sources`, or any later lifecycle phase such as `compile` or
+`verify`. Maven installs pinned Node/npm in `target/model-generation/`, runs
+`npm ci` using the committed lockfile, and invokes Modelina. A separate system
+Node installation is not needed. First use requires access to Maven Central,
+nodejs.org, and the npm registry. Node is used only while building; the application
+runtime remains Java.
+On Linux, Node 26 requires `libatomic.so.1` (the `libatomic1` package on Debian/
+Ubuntu). The Docker build stage installs it; it is not added to the runtime image.
+
+Generation reads the response component and its references directly from
+`docs/allnewsapi-news-search-response.asyncapi.yaml`. It produces five records
+under `target/generated-sources/allnewsapi/com/osint/model`, including:
+
+```java
+
+```
+
+Build Helper registers that directory with Maven for compilation and IDE import.
+After generation, reload the Maven project in the IDE. `clean` removes generated
+sources; the next lifecycle build regenerates them. Edit the contract, not the
+generated files. Generated Java and `tools/model-generation/node_modules/` are
+ignored by Git. Both the Docker build and local Maven builds use this workflow.
+
+Models keep provider timestamp and URL values as strings. Jackson annotations
+preserve wire names such as `ai_sentiment` while Java accessors use `aiSentiment()`;
+unknown provider fields are retained in each record's `additionalProperties()` map.
+The generation preset adds annotations, not custom runtime JSON adapters. The
+regression tests check the supplied ten-article response, snake_case fields,
+nullable pagination, and unknown fields with Jackson 3. No HTTP or Kafka code is
+generated, and no broker configuration is added to the AllNewsAPI contract.
+
+`com.osint.model.AllNewsApiSearchRequest` is a hand-maintained record
+in `src/main/java`, alongside the generated response types in the same Java
+package. Its Lombok builder covers all 18 documented search parameters. Optional
+values stay null so the future HTTP client can omit them and use provider defaults;
+boxed `Boolean`/`Integer` distinguish omission from explicit values. Date-only and
+date-time inputs, comma-separated filters, and query expressions remain strings.
+Wire names such as `apikey`, `sortby`, and `ai_entity_name` have Jackson property
+annotations. Supply the API key externally; record and builder diagnostics redact
+it. This DTO does not encode a URL or issue requests, and JSON annotations alone
+do not bind query parameters in WebClient. The caller must request `format=json`
+or omit it when decoding into the generated JSON response model.
+
+Generation validation on 2026-12-12 used JDK 27.0.1.1 and the pinned Maven Wrapper
+in Docker. A temporary copy excluding only the unfinished `FeedListener` passed
+`./mvnw verify` with both JSON regression tests and default startup without a broker.
+That earlier draft has since been completed by the owner; current validation is
+described with the AllNewsAPI and Mongo changes. Validation containers were stopped
+and removed.
+
+## Container deployment
+
+Use Docker Engine with Docker Compose 2.20 or newer. `compose.yaml` is the complete
+stack: it includes `compose.eagle-eye.yaml` and adds a persistent, single-node
+Kafka broker in KRaft mode. `compose.eagle-eye.yaml` runs Eagle Eye alone for use
+with an existing broker. The Dockerfile builds with the selected JDK and Maven
+Wrapper, runs `verify`, and packages the service on the matching JRE as a non-root
+user. The Docker build context includes the build files, source tree, and the
+contract, sample, and tooling required for generation and its regression tests.
+
+`.env.example` is the committed template and contains no credentials. `.env` holds
+each host's configuration, is ignored by Git, and is excluded from the Docker
+build context. On a new deployment host:
+
+```bash
+[ -f .env ] || cp .env.example .env
+chmod 600 .env
+docker run --rm apache/kafka:4.4.0 /opt/kafka/bin/kafka-storage.sh random-uuid
+```
+
+Set `KAFKA_CLUSTER_ID` in `.env` to that generated value before the first full-stack
+start. Keep the ID unchanged while reusing the Kafka data volume.
+
+| Deployment variable | Purpose |
+| --- | --- |
+| `COMPOSE_PROJECT_NAME` | Names the Compose project and its network/volume resources |
+| `EAGLE_EYE_IMAGE` | Local image tag, or a versioned registry tag/digest for remote deployment |
+| `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` for the bundled broker; a reachable address for an external broker |
+| `EAGLE_EYE_RAW_ITEM_TOPIC` | Planned internal raw-item topic name |
+| `KAFKA_CLUSTER_ID` | Required by the bundled broker; generated once for its data volume |
+
+Validate and start the complete stack from the repository root:
+
+```bash
+docker compose --env-file .env config --quiet
+docker compose --env-file .env up -d --build
+docker compose --env-file .env ps
+docker compose --env-file .env logs -f eagle-eye
+```
+
+For application-only deployment, first set the external bootstrap address in `.env`:
+
+```bash
+docker compose --env-file .env -f compose.eagle-eye.yaml config --quiet
+docker compose --env-file .env -f compose.eagle-eye.yaml up -d --build
+```
+
+When deploying an image already published to a registry, set `EAGLE_EYE_IMAGE` to
+its versioned tag or digest, run `docker compose --env-file .env pull`, then use
+`docker compose --env-file .env up -d --no-build`. Add `-f compose.eagle-eye.yaml`
+to both commands for application-only deployment. Supply the remote host's `.env`
+separately from Git; do not put registry credentials in the Compose files.
+
+Kafka's listeners are available only on the Compose network; no host ports are
+published. The application currently has no HTTP server and publishes no ports.
+Kafka data survives `docker compose --env-file .env down` in the named volume;
+`down -v` deletes it. This is a single-broker deployment, without high availability.
+Topic auto-creation is disabled, and these files provision no raw-item topic.
+Ingestion and Kafka handoff still await their implementation tasks.
+
+Validation on 2026-12-12 used Docker's `default` context: both Compose configurations
+passed `config --quiet`, the image build passed Maven `verify` on JDK 27, standalone
+startup succeeded without Kafka, and the complete stack reached a healthy Kafka
+broker with Eagle Eye running. Temporary validation containers and their Kafka
+data volume were removed afterward. No remote host was deployed.
+
 ## Planned data flow and first implementation step
 
-All acquisition and event processing below are planned work:
+The selected first news provider is AllNewsAPI, with worldwide acquisition coverage.
+[allnewsapi-news-search-response.asyncapi.yaml](docs/allnewsapi-news-search-response.asyncapi.yaml)
+documents the `/search` response envelope, every article field observed in the
+[user-supplied response](docs/examples/allnewsapi-news-search-response.json), and
+the upstream endpoint metadata. This is a schema-only AsyncAPI component catalog
+for an HTTP response. It declares no servers, channels, operations, internal
+messages, or mapping to application models. No API client, credentials, scheduler,
+or source registry entry is added by the contract. Hourly polling is the intended
+initial cadence; pagination adds requests and provider indexing adds delay.
+
+Each `articles[]` entry represents one upstream article. The sample supplies no
+article ID, and `content` contains literal truncation markers. Preserve these
+values without substituting `description` or `ai_summary`. The sample's
+`publishedAt` uses a space separator and explicit UTC offset; retain that format
+in the upstream schema rather than labelling it as RFC 3339.
+
+The upstream schema includes the original publisher's name/homepage in `source`,
+alongside the other article fields. `country` and `region`
+describe publisher geography, not event location; `americas` is not an application
+administrative region ID. Provider AI sentiment, entities, and summaries remain
+separate annotations, not claim verification or resolved places. The contract is
+sample-based and does not infer a complete provider taxonomy or required fields.
+
+The proposed IMGW path is documented in
+[imgw-weather-warning-ingestion.asyncapi.yaml](docs/imgw-weather-warning-ingestion.asyncapi.yaml),
+using [AsyncAPI 3.1.0](https://www.asyncapi.com/docs/reference/specification/v3.1.0).
+It defines the planned Kafka raw-item message, the IMGW response array and all
+fields observed in the [user-supplied sample](docs/examples/imgw-warnings.json).
+AsyncAPI filenames identify their source or domain and responsibility, followed
+by `.asyncapi.yaml`, so additional contracts can be distinguished by filename.
+Numeric-looking upstream values remain strings. The HTTP polling endpoint is
+described as upstream metadata, without representing it as a Kafka input channel.
+
+The historical `x-imgw-mapping` extension describes a proposed `RawSourceItem`
+projection; that Java type has since been removed. It performs no transformation
+or Java code generation. IMGW is
+a proposed source and has not been added to the default registry. Publication
+time conversion awaits confirmation of the provider timezone. No individual item
+link is supplied, so `originalUri` maps to null. The complete upstream sample
+retains severity, probability, validity times, commentary, issuing office, and
+TERYT identifiers. Revisit the projection and retention design before implementing
+this weather source.
+
+Reserved test directories are `src/test/java/com/osint/unit/` and
+`src/test/java/com/osint/integration/`, with `.gitkeep` files so Git preserves them.
+The unit package contains JSON binding and HTTP URI regression tests using Boot's
+test starter. The integration package contains the opt-in Mongo history test.
+Both run through Surefire; directory names do not configure a separate Maven phase.
+
+The broader ingestion flow remains planned work:
 
 1. Configure public sources for the target region. Push-capable sources can
    deliver reports over an upstream stream or webhook. Pull-only APIs and RSS
    feeds will be polled within their documented rate and usage limits.
-2. Ingestion will preserve source fields in `RawSourceItem` and hand each item to
-   an implementation of `RawItemPublisher`.
+2. The owner will wire response collection and persistence through the history
+   repository, then define the internal publication contract separately.
 3. Kafka will carry raw items internally after ingestion. Downstream processing
    will later perform geographic filtering, normalization, deduplication,
    credibility scoring, and AI enrichment as required.
-4. Persistence, public APIs, and dashboard updates over SSE will be implemented
+4. Persistence orchestration, public APIs, and dashboard updates over SSE will be implemented
    separately. Kafka Streams and Spring Cloud Stream are outside this scaffold.
 
-The first implementation step is to choose one public source for the target
-region, document its access and delivery limits, and implement its acquisition
-path to produce raw items. Implement Kafka handoff separately against the existing
-publication interface. No clients, schedulers, handlers, subscriptions, parsers,
-source discovery, or processing adapters are supplied here.
+The next implementation step is to save fetched article observations through
+FeedHistoryRepository within the provider's access and delivery limits. Polling,
+application processing, and internal publication remain separate tasks.

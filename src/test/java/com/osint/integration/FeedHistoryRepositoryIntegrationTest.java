@@ -1,0 +1,101 @@
+package com.osint.integration;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import com.osint.model.AllNewsApiArticle;
+import com.osint.model.RequestedArea;
+import com.osint.mapper.FeedMapper;
+import com.osint.db.model.FeedHistoryEntry;
+import com.osint.db.repository.FeedHistoryRepository;
+import com.osint.source.PublisherClassification;
+import com.osint.source.GeographicScope;
+import com.osint.source.SourceChannel;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@EnabledIfEnvironmentVariable(named = "EAGLE_EYE_TEST_MONGODB_URI", matches = ".+")
+@SpringBootTest(properties = "eagle-eye.allnewsapi.api-key=")
+class FeedHistoryRepositoryIntegrationTest {
+    private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
+    @DynamicPropertySource
+    static void mongo(DynamicPropertyRegistry properties) {
+        properties.add("spring.mongodb.uri", () -> System.getenv("EAGLE_EYE_TEST_MONGODB_URI"));
+    }
+
+    @Autowired FeedHistoryRepository repository;
+    @Autowired JsonMapper mapper;
+    @Autowired FeedMapper feedMapper;
+
+    @Test
+    void storesDistinctObservationsAndReadsThemByCity() throws Exception {
+        var response = mapper.readTree(Files.readString(Path.of("docs/examples/allnewsapi-news-search-response.json")));
+        var input = (ObjectNode) response.get("articles").get(0).deepCopy();
+        String url = "https://example.test/history/" + UUID.randomUUID();
+        input.put("url", url);
+        input.put("futureProviderField", "retained");
+        String city = "test-city-" + UUID.randomUUID();
+        var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", city);
+        var article = mapper.treeToValue(input, AllNewsApiArticle.class);
+        var earlier = Instant.parse("2026-12-12T10:00:00Z");
+        var later = earlier.plusSeconds(3600);
+        List<String> insertedIds = new ArrayList<>();
+        try {
+            var first = repository.save(feedMapper.toHistory(article, earlier, SourceChannel.API,
+                    null, area)).block(TIMEOUT);
+            assertNotNull(first);
+            insertedIds.add(first.id());
+            var second = repository.save(feedMapper.toHistory(article, later, SourceChannel.API,
+                    PublisherClassification.UNOFFICIAL, area)).block(TIMEOUT);
+            assertNotNull(second);
+            insertedIds.add(second.id());
+
+            assertNotNull(first.id());
+            assertNotEquals(first.id(), second.id());
+            var otherArea = new RequestedArea(GeographicScope.CITY, "cz", "slaskie", city);
+            var unrelated = repository.save(feedMapper.toHistory(article, later, SourceChannel.API,
+                    null, otherArea)).block(TIMEOUT);
+            assertNotNull(unrelated);
+            insertedIds.add(unrelated.id());
+            var history = repository.findByRequestedAreaNationIdAndRequestedAreaRegionIdAndRequestedAreaCityId(
+                            area.nationId(), area.regionId(), area.cityId())
+                    .sort(java.util.Comparator.comparing(FeedHistoryEntry::collectedAt).reversed())
+                    .collectList().block(TIMEOUT);
+            assertNotNull(history);
+            assertEquals(2, history.size());
+            assertEquals(List.of(later, earlier), history.stream().map(FeedHistoryEntry::collectedAt).toList());
+            assertEquals(article, history.getFirst().article());
+            assertEquals(area, history.getFirst().requestedArea());
+            assertEquals(SourceChannel.API, history.getFirst().channel());
+            assertEquals(PublisherClassification.UNOFFICIAL, history.getFirst().publisherClassification());
+            assertNull(history.get(1).publisherClassification());
+            assertNull(feedMapper.toResponse(history.get(1)).publisherClassification());
+            var apiResponse = mapper.valueToTree(feedMapper.toResponse(history.getFirst()));
+            assertEquals(second.id(), apiResponse.get("id").asString());
+            assertEquals(later.toString(), apiResponse.get("collectedAt").asString());
+            assertEquals(city, apiResponse.get("requestedArea").get("cityId").asString());
+            assertEquals("API", apiResponse.get("channel").asString());
+            assertEquals("UNOFFICIAL", apiResponse.get("publisherClassification").asString());
+            assertEquals(input, apiResponse.get("article"));
+            assertFalse(apiResponse.has("_id"));
+            assertFalse(apiResponse.has("_class"));
+            assertFalse(apiResponse.has("coverage"));
+        } finally {
+            repository.deleteAllById(insertedIds).block(TIMEOUT);
+        }
+    }
+}

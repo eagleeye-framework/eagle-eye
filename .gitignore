@@ -1,4 +1,5 @@
 /target/
+/tools/model-generation/node_modules/
 /out/
 /.idea/
 *.iml
