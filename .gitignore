@@ -8,3 +8,7 @@
 .env.*
 !.env.example
 *.log
+
+# Host-local infrastructure stack and APISIX configuration.
+/compose.yaml
+/.local/

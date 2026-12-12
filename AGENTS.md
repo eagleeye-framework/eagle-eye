@@ -21,13 +21,12 @@
 - `com.osint.db.model.FeedHistoryEntry`: Mongo article snapshots with collection time.
 - `com.osint.db.repository.FeedHistoryRepository`: reactive Mongo history storage/lookup.
 - `src/main/resources/application.yml`: default settings and environment placeholders.
-- `compose.yaml`: complete stack, including `compose.eagle-eye.yaml` and MongoDB;
-  the planned Kafka service and volume are commented out for now.
-- `compose.eagle-eye.yaml`: application-only deployment; `Dockerfile` builds through
-  the Maven Wrapper on the selected JDK and runs on the matching JRE.
-  It declares the shared external backbone network; the general Compose imports
-  that declaration and attaches MongoDB to the same network. Kafka's commented
-  service also declares backbone for when the internal transport is implemented.
+- `compose.eagle-eye.yaml`: committed application-only deployment on external
+  backbone; Dockerfile uses the Maven Wrapper and selected JDK/JRE.
+- `compose.yaml`: host-local general stack, ignored by Git and absent from fresh
+  clones. This host's stack includes Eagle Eye, MongoDB, and standalone APISIX;
+  Kafka is commented out. `.local/apisix/` holds ignored host-local gateway config.
+  Never stage either the general manifest or `.local/`.
 - `.env.example`: committed deployment template. `.env`: host-specific, ignored by
   Git and excluded from the Docker build context. Never stage it or force-add it.
 - `docs/imgw-weather-warning-ingestion.asyncapi.yaml`: IMGW weather warning ingestion
@@ -75,9 +74,9 @@ Add tests for concrete behavior or
 regressions; avoid tests that simply restate records and enums.
 
 For containers use Docker Compose 2.20 or newer. Run
-`docker compose --env-file .env config --quiet` before
-`docker compose --env-file .env up -d --build`. For application-only deployment,
-add `-f compose.eagle-eye.yaml` and configure a reachable MongoDB URI.
+`docker compose --env-file .env -f compose.eagle-eye.yaml config --quiet` before
+`docker compose --env-file .env -f compose.eagle-eye.yaml up -d --build`.
+Configure a reachable MongoDB URI. The ignored general stack is optional and local.
 Create the shared network once with `docker network create backbone` if absent.
 The general stack provides MongoDB at mongo:27017 with a persistent mongo-data
 volume and a mongosh ping health check; no database host port is published.
@@ -137,7 +136,7 @@ WebClient bean or HTTP server is provided. Default startup must make no news req
 An absent key fails only an explicit request; never log credential-bearing URIs.
 The optional .env import uses Java properties syntax: use unquoted values.
 Compose passes ALLNEWS_API_KEY, ALLNEWS_API_BASE_URL, and MONGODB_URI explicitly.
-MongoDB is bundled in the general Compose stack and external for application-only
+MongoDB is bundled in the ignored local general stack and external for application-only
 deployment. Its reactive starter and driver versions are Boot-managed.
 FeedHistoryEntry retains the full provider article and
 publisher attribution, with collection time separate from publication time. Each
