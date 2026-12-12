@@ -563,3 +563,42 @@ saving, so a save failure never refetches or replays the page automatically. A b
 is not transactional; a failure can leave some observations stored. OFFICIAL is a
 source classification policy, independent of claim verification. Other source
 mappings can still supply different or undetermined classifications.
+
+## Docker runner bootstrap
+
+On the remote Linux Docker host, run the self-contained bootstrap script:
+
+```bash
+bash .github/scripts/setup-runner.sh
+```
+
+It builds a runner image from ghcr.io/actions/actions-runner:2.339.0 with Python,
+GitHub CLI, and libatomic1; registers it interactively; and starts eagle-eye-runner
+with restart-unless-stopped. Obtain the short-lived registration token from this
+repository's Settings → Actions → Runners → New self-hosted runner and enter it
+when prompted. The script does not accept or store the token in command arguments.
+Registration credentials persist in the eagle-eye-runner-state Docker volume.
+
+The shared workspace defaults to /opt/eagle-eye-runner/_work and is mounted at the
+same absolute path inside the runner. Creating it can require sudo. Host networking
+allows CI to reach the dynamically published MongoDB service port. The Docker
+socket is mounted and its host group is added, so only trusted workflows should
+use this runner: jobs can control the Docker host. It does not need to join backbone.
+
+Rerunning starts an existing runner without rebuilding or registering again.
+Existing container labels and saved registration must match the repository;
+conflicting configurations fail without replacing them. Run --help for optional
+runner name, repository URL, and workspace overrides. The optional
+EAGLE_EYE_RUNNER_DOCKER_SOCKET selects a different local Unix socket.
+
+```bash
+docker logs -f eagle-eye-runner
+```
+
+Look for Listening for Jobs and confirm Idle in GitHub. Application deployment
+still requires backbone, MongoDB, and /etc/eagle-eye/eagle-eye.env on the Docker
+host. The bootstrap does not deploy or remove those services.
+
+Bootstrap validation passed Bash syntax and seven new mocked-Docker tests; all
+14 Python orchestration tests passed together. Actual image build, registration,
+and runner startup require the remote host and were not performed locally.

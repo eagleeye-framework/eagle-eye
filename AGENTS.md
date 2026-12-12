@@ -204,3 +204,10 @@ is known; the owner explicitly classifies this source as OFFICIAL. Compose
 FeedService.storeFeed reactively and return persisted records with IDs. Saving is
 triggered only by an explicit subscribed request; do not follow pagination implicitly.
 Keep persistence downstream of HTTP retries to avoid replaying writes on DB errors. Unit tests cover both request paths without live HTTP.
+
+.github/scripts/setup-runner.sh bootstraps the separate Docker runner on its Linux
+host. It uses a persistent registration volume, identical host/container workspace
+paths, host networking, and the host Docker socket. Keep registration tokens out of
+arguments and logs. Do not start a foreign container or reuse registration from a
+different repository. Test bootstrap changes through .github/tests/test_setup_runner.py;
+those tests mock Docker and privilege helpers and never register a real runner.
