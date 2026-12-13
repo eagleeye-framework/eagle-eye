@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "EAGLE_EYE_TEST_MONGODB_URI", matches = ".+")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"spring.config.import=", "spring.cloud.stream.bindings.rawReports-in-0.consumer.auto-startup=false"})
+        properties = {"spring.config.import=", "eagle-eye.mongo.history-collection=feed_history_it", "spring.cloud.stream.bindings.rawReports-in-0.consumer.auto-startup=false"})
 class FeedHistoryRepositoryIntegrationTest {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
@@ -44,6 +44,7 @@ class FeedHistoryRepositoryIntegrationTest {
     @Autowired JsonMapper mapper;
     @Autowired FeedMapper feedMapper;
     @Autowired Environment environment;
+    @Autowired org.springframework.data.mongodb.core.ReactiveMongoTemplate mongoTemplate;
 
     @Test
     void storesDistinctObservationsAndReadsThemByCity() throws Exception {
@@ -62,6 +63,8 @@ class FeedHistoryRepositoryIntegrationTest {
             var first = repository.save(new FeedHistoryEntry(null, area, earlier, SourceChannel.API, null, article)).block(TIMEOUT);
             assertNotNull(first);
             insertedIds.add(first.id());
+            assertNotNull(mongoTemplate.findById(first.id(), FeedHistoryEntry.class, "feed_history_it").block(TIMEOUT));
+            assertNull(mongoTemplate.findById(first.id(), FeedHistoryEntry.class, "feed_history_pl").block(TIMEOUT));
             var second = repository.save(new FeedHistoryEntry(null, area, later, SourceChannel.API, PublisherClassification.UNOFFICIAL, article)).block(TIMEOUT);
             assertNotNull(second);
             insertedIds.add(second.id());

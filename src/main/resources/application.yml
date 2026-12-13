@@ -31,3 +31,7 @@ spring:
           auto-add-partitions: false
           consumer-properties:
             allow.auto.create.topics: false
+
+eagle-eye:
+  mongo:
+    history-collection: ${EAGLE_EYE_MONGO_COLLECTION:feed_history_pl}

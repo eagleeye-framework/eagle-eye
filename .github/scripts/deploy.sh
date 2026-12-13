@@ -31,10 +31,11 @@ import json, os, sys
 try:
     env = json.load(sys.stdin)["services"]["eagle-eye"]["environment"]
     nation = os.environ["EAGLE_EYE_DEPLOY_NATION"]
-    if env.get("EAGLE_EYE_KAFKA_TOPICS") != "eagle-eye.raw-reports." + nation:
+    if (env.get("EAGLE_EYE_KAFKA_TOPICS") != "eagle-eye.raw-reports." + nation
+            or env.get("EAGLE_EYE_MONGO_COLLECTION") != "feed_history_" + nation):
         raise ValueError()
 except Exception:
-    sys.exit("Kafka topic must match deployment nation")
+    sys.exit("Kafka topic and Mongo collection must match deployment nation")
 '
 docker network inspect backbone > /dev/null
 shopt -s nullglob
