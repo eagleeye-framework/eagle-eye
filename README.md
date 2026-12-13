@@ -142,11 +142,12 @@ attempted by this binding configuration, even when its destination/group are con
 
 Compose defaults point to mongo:27017 and kafka:9092 on backbone. Setting
 EAGLE_EYE_KAFKA_ENABLED=true alone does not implement consumption; add the processing
-function only in a separately assigned task. Binder topic creation/partition expansion,
-Boot Kafka admin topic creation and consumer auto-topic creation are disabled. The
-broker must also disable auto.create.topics.enable, and both topics must be provisioned
-explicitly outside this application. No dummy listener, passthrough function or automatic
-provisioner is supplied. Configuration semantics follow the
+function only in a separately assigned task. The Kafka binder automatically creates missing topics when a future binding starts;
+partition expansion, Boot Kafka admin topic creation and consumer broker-side auto-topic
+creation remain disabled. Broker-side auto.create.topics.enable can remain false because
+the binder provisions explicitly through Kafka Admin. No listener or processing function
+is supplied. MongoDB creates the configured database and feed_history collection on the
+first successful insert; this cannot occur until storage processing is implemented. Configuration semantics follow the
 [binding reference](https://docs.spring.io/spring-cloud-stream/reference/spring-cloud-stream/binding-properties.html)
 and [Kafka binder options](https://docs.spring.io/spring-cloud-stream/reference/kafka/kafka-binder/config-options.html).
 

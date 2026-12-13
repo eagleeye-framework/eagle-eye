@@ -27,7 +27,7 @@ spring:
       kafka:
         binder:
           brokers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-          auto-create-topics: false
+          auto-create-topics: true
           auto-add-partitions: false
           consumer-properties:
             allow.auto.create.topics: false

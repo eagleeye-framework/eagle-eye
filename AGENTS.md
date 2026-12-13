@@ -98,10 +98,11 @@ is false. No consumer is created by these contracts. Setting EAGLE_EYE_KAFKA_ENA
 alone cannot ingest reports: the owner must implement and explicitly select rawReports.
 Do not add an Eagle Eye outbound binding: the outbound contract describes the collector.
 
-Broker provisioning is external. Disable binder auto-create-topics and auto-add-partitions,
+Enable binder auto-create-topics for country destinations; disable auto-add-partitions,
 Boot Kafka admin auto-create and consumer allow.auto.create.topics. Broker-side
-`auto.create.topics.enable` must also be false. Do not add NewTopic beans or automatic
-partition/topic changes. Kafka security is configured through standard binder settings;
+`auto.create.topics.enable` may stay false: the binder provisions via Kafka Admin.
+MongoDB creates feed_history on its first successful insert; no insert exists until
+processing is implemented. Do not add NewTopic beans or automatic partition changes. Kafka security is configured through standard binder settings;
 never store credentials or print credential-bearing URIs.
 
 Preserve each RawReport field: messageId UUID identifies an observation, nationId/sourceId
@@ -131,7 +132,7 @@ APISIX configs require 2.23.1+. Validate compose.eagle-eye.yaml with .env.exampl
 shipping. The application publishes no host port and joins the external network backbone.
 Create backbone once if absent. Mongo uses a persistent volume and no host-published port.
 Kafka is one persistent KRaft broker with no host ports, a stable KAFKA_CLUSTER_ID and
-explicit topics. Never replace a cluster ID for an existing data volume.
+binder-provisioned topics. Never replace a cluster ID for an existing data volume.
 
 The general stack's APISIX route forwards GET /api/feeds to eagle-eye:8080. Keep route
 configuration in the same compose.yaml, preserve #END and unrelated routes. Host-local
