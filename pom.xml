@@ -15,10 +15,11 @@
     <artifactId>eagle-eye</artifactId>
     <version>0.1.0</version>
     <name>Eagle Eye</name>
-    <description>Regional OSINT public report ingestion service</description>
+    <description>Public report history and feed API with Kafka transport contracts</description>
 
     <properties>
         <java.version>27</java.version>
+        <spring-cloud.version>2026.0.0</spring-cloud.version>
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
@@ -26,6 +27,18 @@
         <model-generation.node-version>v26.15.0</model-generation.node-version>
         <model-generation.npm-version>12.2.3</model-generation.npm-version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -38,16 +51,12 @@
             <version>${mapstruct.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-kafka</artifactId>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-stream-binder-kafka</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-jackson</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-webclient</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -61,11 +70,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.projectreactor</groupId>
-            <artifactId>reactor-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -103,7 +107,7 @@
                         </configuration>
                     </execution>
                     <execution>
-                        <id>generate-allnewsapi-models</id>
+                        <id>generate-article-models</id>
                         <phase>generate-sources</phase>
                         <goals>
                             <goal>npm</goal>
@@ -111,7 +115,7 @@
                         <configuration>
                             <arguments>run generate</arguments>
                             <environmentVariables>
-                                <EAGLE_EYE_GENERATED_SOURCES>${project.build.directory}/generated-sources/allnewsapi</EAGLE_EYE_GENERATED_SOURCES>
+                                <EAGLE_EYE_GENERATED_SOURCES>${project.build.directory}/generated-sources/articles</EAGLE_EYE_GENERATED_SOURCES>
                             </environmentVariables>
                         </configuration>
                     </execution>
@@ -122,14 +126,14 @@
                 <artifactId>build-helper-maven-plugin</artifactId>
                 <executions>
                     <execution>
-                        <id>add-allnewsapi-generated-sources</id>
+                        <id>add-article-generated-sources</id>
                         <phase>generate-sources</phase>
                         <goals>
                             <goal>add-source</goal>
                         </goals>
                         <configuration>
                             <sources>
-                                <source>${project.build.directory}/generated-sources/allnewsapi</source>
+                                <source>${project.build.directory}/generated-sources/articles</source>
                             </sources>
                         </configuration>
                     </execution>

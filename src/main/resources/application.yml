@@ -5,22 +5,29 @@ spring:
     name: eagle-eye
   main:
     keep-alive: true
-  # kafka:
-  #   bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-  #   admin:
-  #     auto-create: false
   mongodb:
     uri: ${MONGODB_URI:mongodb://localhost:27017/eagle_eye}
-
-eagle-eye:
-  # raw-item-topic: ${EAGLE_EYE_RAW_ITEM_TOPIC:eagle-eye.raw-items}
-  sources: []
-  allnewsapi:
-    base-url: ${ALLNEWS_API_BASE_URL:https://api.allnewsapi.com}
-    api-key: ${ALLNEWS_API_KEY:}
-  collection:
-    enabled: ${EAGLE_EYE_COLLECTION_ENABLED:false}
-    cron: ${EAGLE_EYE_COLLECTION_CRON:0 0 * * * *}
-    zone: ${EAGLE_EYE_COLLECTION_ZONE:UTC}
-    timeout: ${EAGLE_EYE_COLLECTION_TIMEOUT:PT5M}
-    targets: []
+  kafka:
+    admin:
+      auto-create: false
+  cloud:
+    stream:
+      default-binder: kafka
+      function:
+        autodetect: false
+      bindings:
+        # Reserved for the owner-implemented rawReports Consumer<RawReport>.
+        # No function definition or explicit input-bindings: no consumer is created here.
+        rawReports-in-0:
+          destination: ${EAGLE_EYE_KAFKA_TOPICS:eagle-eye.raw-reports.pl,eagle-eye.raw-reports.it}
+          group: ${KAFKA_CONSUMER_GROUP_ID:eagle-eye-history}
+          content-type: application/json
+          consumer:
+            auto-startup: ${EAGLE_EYE_KAFKA_ENABLED:false}
+      kafka:
+        binder:
+          brokers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+          auto-create-topics: false
+          auto-add-partitions: false
+          consumer-properties:
+            allow.auto.create.topics: false

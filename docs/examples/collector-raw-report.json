@@ -1,0 +1,62 @@
+{
+  "messageId": "886b294c-7bd3-4ee0-a59d-9a4f6b7939d0",
+  "nationId": "pl",
+  "sourceId": "allnewsapi",
+  "requestedArea": {
+    "scope": "CITY",
+    "nationId": "pl",
+    "regionId": "slaskie",
+    "cityId": "katowice"
+  },
+  "collectedAt": "2026-12-13T10:00:00Z",
+  "channel": "API",
+  "publisherClassification": "OFFICIAL",
+  "article": {
+    "title": "Arizona bus driver accused of driving under the influence with kids on board",
+    "description": "An Arizona school bus driver is accused of driving under the influence with children on board after police received reports of reckless driving. The arrest comes amid calls for alcohol detection technology on school buses. NBC News' Dana Griffin reports.",
+    "category": "crime",
+    "content": "There are no new alerts at this time An Arizona school bus driver is accused of driving under the influence with children on board after police received reports of reckless driving. The arrest comes amid calls for alcohol detection technology on school buses. NBC News' Dana Griffin reports.Dec. 12, ...[304 chars]",
+    "country": "us",
+    "region": "americas",
+    "lang": "en",
+    "url": "https://www.nbcnews.com/video/arizona-bus-driver-accused-of-driving-under-the-influence-with-kids-on-board-275150917602",
+    "image": "https://media-cldnry.s-nbcnews.com/image/upload/t_nbcnews-fp-1200-630,f_auto,q_auto:best/mpx/2704722219/2026_12/1797040244892_now_topstory_arizona_bus_driver_261110_S3_1920x1080-8gmp7u.jpg",
+    "publishedAt": "2026-12-12 01:50:50+00:00",
+    "source": {
+      "name": "NBC News",
+      "url": "https://nbcnews.com"
+    },
+    "authors": [
+      "NBC News"
+    ],
+    "ai_sentiment": "negative",
+    "ai_sentiment_scores": {
+      "negative": 80.0,
+      "neutral": 20.0,
+      "positive": 0.0
+    },
+    "ai_entities": [
+      {
+        "name": "arizona",
+        "type": "location"
+      },
+      {
+        "name": "school bus driver",
+        "type": "other"
+      },
+      {
+        "name": "police",
+        "type": "organization"
+      },
+      {
+        "name": "nbc news",
+        "type": "organization"
+      },
+      {
+        "name": "dana griffin",
+        "type": "person"
+      }
+    ],
+    "ai_summary": "An Arizona school bus driver is accused of driving under the influence with children on board after reports of reckless driving....[128 chars]"
+  }
+}

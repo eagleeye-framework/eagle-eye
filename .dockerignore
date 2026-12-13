@@ -5,9 +5,11 @@
 !.mvn/
 !.mvn/**
 !docs/
-!docs/allnewsapi-news-search-response.asyncapi.yaml
+!docs/*-raw-reports-*.asyncapi.yaml
+!docs/schemas/
+!docs/schemas/**
 !docs/examples/
-!docs/examples/allnewsapi-news-search-response.json
+!docs/examples/collector-raw-report.json
 !tools/
 !tools/model-generation/
 !tools/model-generation/package.json

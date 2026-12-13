@@ -57,6 +57,8 @@ jobs:
         env:
           EAGLE_EYE_TEST_MONGODB_URI: mongodb://127.0.0.1:${{ job.services.mongodb.ports['27017'] }}/eagle_eye_test
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
+      - name: Smoke-check startup without Kafka or provider credentials
+        run: bash .github/scripts/smoke.sh
       - name: Validate application Compose stack
         run: |
           docker compose --env-file .env.example -f compose.eagle-eye.yaml config --quiet

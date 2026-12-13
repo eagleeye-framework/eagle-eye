@@ -8,16 +8,11 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      #KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
-      #EAGLE_EYE_RAW_ITEM_TOPIC: ${EAGLE_EYE_RAW_ITEM_TOPIC:-eagle-eye.raw-items}
-      ALLNEWS_API_BASE_URL: ${ALLNEWS_API_BASE_URL:-https://api.allnewsapi.com}
-      ALLNEWS_API_KEY: ${ALLNEWS_API_KEY:-}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+      KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID:-eagle-eye-history}
+      EAGLE_EYE_KAFKA_ENABLED: ${EAGLE_EYE_KAFKA_ENABLED:-false}
+      EAGLE_EYE_KAFKA_TOPICS: ${EAGLE_EYE_KAFKA_TOPICS:-eagle-eye.raw-reports.pl,eagle-eye.raw-reports.it}
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/eagle_eye}
-      EAGLE_EYE_COLLECTION_ENABLED: ${EAGLE_EYE_COLLECTION_ENABLED:-false}
-      EAGLE_EYE_COLLECTION_CRON: ${EAGLE_EYE_COLLECTION_CRON:-0 0 * * * *}
-      EAGLE_EYE_COLLECTION_ZONE: ${EAGLE_EYE_COLLECTION_ZONE:-UTC}
-      EAGLE_EYE_COLLECTION_TIMEOUT: ${EAGLE_EYE_COLLECTION_TIMEOUT:-PT5M}
-      SPRING_APPLICATION_JSON: ${SPRING_APPLICATION_JSON:-}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
     mem_limit: 512m
     read_only: true
