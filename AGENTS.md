@@ -82,27 +82,18 @@ Keep Lombok on the compiler processor path and excluded from the runtime JAR.
 MapStruct 1.6.3 and lombok-mapstruct-binding 0.2.0 are pinned processors; unmapped
 mapping target fields must fail compilation. Never edit generated implementations.
 
-This change is configuration, contracts and boilerplate only. Do not add processing
-functions, Consumer/Supplier/Function beans, Kafka listeners, producers, StreamBridge
-calls, Mongo write orchestration, topic creation, retries/DLQs, deduplication,
-normalization, enrichment, geography resolution, claim verification or SSE without
-a specific task. No placeholder adapters, canned results or UnsupportedOperationException
-stubs. Keep the existing Mongo read API working. The removed acquisition logic is
-implemented in the separate collector repository and must not be reintroduced here.
-
-Use Spring Cloud Stream's regular Kafka binder, not Kafka Streams. Configure the
-reserved rawReports-in-0 binding in application.yml with country topics, a durable
-group and application/json. There is deliberately no function definition or explicit
-input-bindings setting; function autodetection is disabled and consumer auto-startup
-is false. No consumer is created by these contracts. Setting EAGLE_EYE_KAFKA_ENABLED=true
-alone cannot ingest reports: the owner must implement and explicitly select rawReports.
+The opt-in rawReports consumer reads JSON, maps it to history and waits for the Mongo
+write before logging success. It uses a 30-second write timeout and propagates errors.
+No idempotency or complete recovery policy is implemented; Kafka replay can create
+duplicate observations. Preserve failure propagation and do not log payloads.
+Use Spring Cloud Stream's regular Kafka binder. The rawReports function is explicitly
+selected, with function autodetection and binding auto-startup disabled by default.
 Do not add an Eagle Eye outbound binding: the outbound contract describes the collector.
 
 Enable binder auto-create-topics for country destinations; disable auto-add-partitions,
 Boot Kafka admin auto-create and consumer allow.auto.create.topics. Broker-side
 `auto.create.topics.enable` may stay false: the binder provisions via Kafka Admin.
-MongoDB creates the configured country history collection on its first successful insert; no insert exists until
-processing is implemented. Do not add NewTopic beans or automatic partition changes. Kafka security is configured through standard binder settings;
+MongoDB creates the configured country history collection on its first successful insert. Do not add NewTopic beans or automatic partition changes. Kafka security is configured through standard binder settings;
 never store credentials or print credential-bearing URIs.
 
 Preserve each RawReport field: messageId UUID identifies an observation, nationId/sourceId
@@ -143,7 +134,7 @@ Do not pass provider API keys, polling targets or cron settings to Eagle Eye.
 .github/workflows provides CI, verified-JAR deployment and tagged releases using the
 Wrapper/JDK 27. CI runs Mongo integration tests, the disabled startup smoke, deployment
 regressions, Compose validation and Docker build. There is no Kafka broker requirement
-because no runtime consumer/producer is implemented. deploy.sh packages exactly one
+because the consumer is disabled by default. deploy.sh packages exactly one
 verified JAR and updates only each country application service; it never deploys general infra.
 EAGLE_EYE_ENV_DIR defaults to /etc/eagle-eye; pl.env and it.env configure independent country projects using one database and separate collections. Preserve
 the host-file Docker fallback and temporary-secret cleanup. Do not print or shell-source
@@ -159,7 +150,7 @@ Country deployments use the same image, separate `eagle-eye-pl` and `eagle-eye-i
 Compose projects, separate environment files, country topics, groups and Mongo collections in one database.
 Expose unique `eagle-eye-pl` and `eagle-eye-it` network aliases. Do not silently redirect
 or remove the existing APISIX route or old service; its routing/migration is host-managed.
-The API itself does not enforce nation access. Never claim these settings implement Kafka consumption.
+The API itself does not enforce nation access. Kafka consumption is opt-in.
 
 The repository maps FeedHistoryEntry to the configured `eagle-eye.mongo.history-collection`
 (default feed_history_pl). Compose forwards EAGLE_EYE_MONGO_COLLECTION and country

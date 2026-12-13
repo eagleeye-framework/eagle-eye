@@ -4,6 +4,7 @@ import java.time.Instant;
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.mapper.FeedMapper;
 import com.osint.model.AllNewsApiArticle;
+import com.osint.model.RawReport;
 import com.osint.model.RequestedArea;
 import com.osint.source.GeographicScope;
 import com.osint.source.PublisherClassification;
@@ -44,4 +45,32 @@ class FeedMapperTest {
             assertNull(mapper.toResponse(null));
         }
     }
+    @Test
+    void rawReportMapsToNewHistoryWithoutAlteringArticleOrCollectionContext() {
+        try (var context = new AnnotationConfigApplicationContext("com.osint.mapper")) {
+            var mapper = context.getBean(FeedMapper.class);
+            var json = JsonMapper.builder().build();
+            var article = json.readValue("{\"title\":\"Report\",\"country\":\"us\","
+                    + "\"futureProviderField\":42}", AllNewsApiArticle.class);
+            var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", "katowice");
+            var collectedAt = Instant.parse("2026-12-12T10:00:00Z");
+            var report = new RawReport(java.util.UUID.randomUUID(), "pl", "allnewsapi", area,
+                    collectedAt, SourceChannel.SOCIAL, PublisherClassification.OFFICIAL, article);
+            var history = mapper.toHistory(report);
+            assertNull(history.id());
+            assertEquals(area, history.requestedArea());
+            assertEquals(collectedAt, history.collectedAt());
+            assertEquals(SourceChannel.SOCIAL, history.channel());
+            assertEquals(PublisherClassification.OFFICIAL, history.publisherClassification());
+            assertSame(article, history.article());
+            assertEquals(42, json.valueToTree(history.article()).get("futureProviderField").asInt());
+            assertEquals("us", history.article().country());
+            assertNull(mapper.toHistory(null));
+            var absent = mapper.toHistory(new RawReport(null, null, null, null, null, null, null, null));
+            assertNull(absent.id());
+            assertNull(absent.article());
+            assertNull(absent.publisherClassification());
+        }
+    }
+
 }

@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 
 @Slf4j
@@ -17,11 +18,17 @@ public class FeedService {
 
     private final FeedHistoryRepository repository;
 
-    /** Reads observations collected for this city; does not establish event relevance. */
+    /**
+     * Reads observations collected for this city; does not establish event relevance.
+     */
     public Flux<FeedHistoryEntry> retrieveFeedsByCity(String nationId, String regionId, String cityId, int page, int size) {
         return repository.findByRequestedAreaNationIdAndRequestedAreaRegionIdAndRequestedAreaCityId(
                 nationId, regionId, cityId, PageRequest.of(page, size,
                         Sort.by(Sort.Direction.DESC, "collectedAt", "id")));
+    }
+
+    public Mono<Void> storeHistoryFeed(FeedHistoryEntry feed) {
+        return repository.save(feed).then();
     }
 
 }
