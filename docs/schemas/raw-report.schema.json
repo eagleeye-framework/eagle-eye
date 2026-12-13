@@ -25,8 +25,7 @@
       "description": "Collection country, matching the topic suffix."
     },
     "sourceId": {
-      "type": "string",
-      "const": "allnewsapi"
+      "type": "string"
     },
     "requestedArea": {
       "$ref": "#/definitions/RequestedArea"
@@ -56,7 +55,24 @@
       "description": "Independent provenance label; does not establish claim verification."
     },
     "article": {
-      "$ref": "./allnewsapi-article.schema.json"
+      "anyOf": [
+        {
+          "$ref": "./allnewsapi-article.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rssItem": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/RssItem"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "definitions": {
@@ -141,6 +157,91 @@
           }
         }
       ]
+    },
+    "RssItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "link": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pubDate": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guid": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "channel": {
+            "const": "RSS"
+          }
+        },
+        "required": [
+          "channel"
+        ]
+      },
+      "then": {
+        "required": [
+          "rssItem"
+        ],
+        "properties": {
+          "rssItem": {
+            "$ref": "#/definitions/RssItem"
+          },
+          "article": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "channel": {
+            "const": "API"
+          }
+        },
+        "required": [
+          "channel"
+        ]
+      },
+      "then": {
+        "properties": {
+          "article": {
+            "$ref": "./allnewsapi-article.schema.json"
+          },
+          "rssItem": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
 }

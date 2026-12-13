@@ -42,7 +42,7 @@ async function generate() {
     }
   }
   const envelope = JSON.parse(await readFile(path.join(projectRoot, 'docs/schemas/raw-report.schema.json'), 'utf8'));
-  if (envelope.properties?.article?.$ref !== './allnewsapi-article.schema.json') {
+  if (!envelope.properties?.article?.anyOf?.some(option => option.$ref === './allnewsapi-article.schema.json')) {
     throw new Error('RawReport must reference the shared provider article schema');
   }
   // Generate only provider article types referenced by the shared Kafka payload.

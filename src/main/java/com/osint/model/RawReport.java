@@ -17,5 +17,8 @@ import lombok.Builder;
 @Builder
 public record RawReport(UUID messageId, String nationId, String sourceId,
         RequestedArea requestedArea, Instant collectedAt, SourceChannel channel,
-        PublisherClassification publisherClassification, AllNewsApiArticle article) {
+        PublisherClassification publisherClassification, AllNewsApiArticle article, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) RssItem rssItem) {
+    public RawReport(UUID messageId, String nationId, String sourceId, RequestedArea requestedArea, Instant collectedAt, SourceChannel channel, PublisherClassification publisherClassification, AllNewsApiArticle article) {
+        this(messageId, nationId, sourceId, requestedArea, collectedAt, channel, publisherClassification, article, null);
+    }
 }
