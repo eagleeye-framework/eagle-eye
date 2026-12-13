@@ -44,7 +44,16 @@ class FeedHistoryRepositoryIntegrationTest {
     @Autowired JsonMapper mapper;
     @Autowired FeedMapper feedMapper;
     @Autowired Environment environment;
+    @Autowired org.springframework.context.ApplicationContext applicationContext;
     @Autowired org.springframework.data.mongodb.core.ReactiveMongoTemplate mongoTemplate;
+
+    @Test
+    void rawReportsFunctionIsSelectedAndItsInputBindingIsCreated() {
+        assertEquals("rawReports", environment.getProperty("spring.cloud.function.definition"));
+        assertNotNull(environment.getProperty("spring.cloud.stream.bindings.rawReports-in-0.destination"));
+        assertTrue(applicationContext.containsBean("rawReports"));
+        assertTrue(applicationContext.containsBean("rawReports-in-0"), "Spring Cloud Stream must create the input channel");
+    }
 
     @Test
     void storesDistinctObservationsAndReadsThemByCity() throws Exception {
