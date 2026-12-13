@@ -22,7 +22,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * No automatic timestamps, deduplication, or expiry policy are applied.
  */
 @Builder
-@Document(collection = "feed_history")
+@Document(collection = "#{@environment.getProperty('eagle-eye.mongo.history-collection', 'feed_history_pl')}")
 public record FeedHistoryEntry(
         @Id String id,
         RequestedArea requestedArea,

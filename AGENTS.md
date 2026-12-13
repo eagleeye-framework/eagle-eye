@@ -101,7 +101,7 @@ Do not add an Eagle Eye outbound binding: the outbound contract describes the co
 Enable binder auto-create-topics for country destinations; disable auto-add-partitions,
 Boot Kafka admin auto-create and consumer allow.auto.create.topics. Broker-side
 `auto.create.topics.enable` may stay false: the binder provisions via Kafka Admin.
-MongoDB creates feed_history on its first successful insert; no insert exists until
+MongoDB creates the configured country history collection on its first successful insert; no insert exists until
 processing is implemented. Do not add NewTopic beans or automatic partition changes. Kafka security is configured through standard binder settings;
 never store credentials or print credential-bearing URIs.
 
@@ -145,7 +145,7 @@ Wrapper/JDK 27. CI runs Mongo integration tests, the disabled startup smoke, dep
 regressions, Compose validation and Docker build. There is no Kafka broker requirement
 because no runtime consumer/producer is implemented. deploy.sh packages exactly one
 verified JAR and updates only each country application service; it never deploys general infra.
-EAGLE_EYE_ENV_DIR defaults to /etc/eagle-eye; pl.env and it.env configure independent country projects and databases. Preserve
+EAGLE_EYE_ENV_DIR defaults to /etc/eagle-eye; pl.env and it.env configure independent country projects using one database and separate collections. Preserve
 the host-file Docker fallback and temporary-secret cleanup. Do not print or shell-source
 server secrets. --wait reports container state, not broker or database readiness.
 
@@ -156,7 +156,14 @@ workspace paths, safe full-line hidden token reading, stdin transfer, CRLF handl
 shell-tracing secrecy. Never pass tokens in command arguments, Docker environment or logs.
 
 Country deployments use the same image, separate `eagle-eye-pl` and `eagle-eye-it`
-Compose projects, separate environment files, country topics, groups and Mongo databases.
+Compose projects, separate environment files, country topics, groups and Mongo collections in one database.
 Expose unique `eagle-eye-pl` and `eagle-eye-it` network aliases. Do not silently redirect
 or remove the existing APISIX route or old service; its routing/migration is host-managed.
 The API itself does not enforce nation access. Never claim these settings implement Kafka consumption.
+
+The repository maps FeedHistoryEntry to the configured `eagle-eye.mongo.history-collection`
+(default feed_history_pl). Compose forwards EAGLE_EYE_MONGO_COLLECTION and country
+examples use the shared eagle_eye database with feed_history_pl / feed_history_it.
+Deployment rejects a collection name that mismatches the selected country. Preserve
+existing data: no implicit migration or deletion of older collections/databases.
+Collections group data but do not enforce security isolation or event geography.

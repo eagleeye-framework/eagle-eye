@@ -134,6 +134,7 @@ attempted by this binding configuration, even when its destination/group are con
 | Setting | Environment variable | Default |
 | --- | --- | --- |
 | spring.mongodb.uri | MONGODB_URI | mongodb://localhost:27017/eagle_eye |
+| eagle-eye.mongo.history-collection | EAGLE_EYE_MONGO_COLLECTION | feed_history_pl |
 | spring.cloud.stream.kafka.binder.brokers | KAFKA_BOOTSTRAP_SERVERS | localhost:9092 |
 | spring.cloud.stream.bindings.rawReports-in-0.destination | EAGLE_EYE_KAFKA_TOPICS | eagle-eye.raw-reports.pl |
 | spring.cloud.stream.bindings.rawReports-in-0.group | KAFKA_CONSUMER_GROUP_ID | eagle-eye-history-pl |
@@ -146,7 +147,7 @@ function only in a separately assigned task. The Kafka binder automatically crea
 partition expansion, Boot Kafka admin topic creation and consumer broker-side auto-topic
 creation remain disabled. Broker-side auto.create.topics.enable can remain false because
 the binder provisions explicitly through Kafka Admin. No listener or processing function
-is supplied. MongoDB creates the configured database and feed_history collection on the
+is supplied. MongoDB creates the configured database and country history collection on the
 first successful insert; this cannot occur until storage processing is implemented. Configuration semantics follow the
 [binding reference](https://docs.spring.io/spring-cloud-stream/reference/spring-cloud-stream/binding-properties.html)
 and [Kafka binder options](https://docs.spring.io/spring-cloud-stream/reference/kafka/kafka-binder/config-options.html).
@@ -208,11 +209,11 @@ with deliberate validation, acknowledgement/error handling and storage semantics
 
 ## Country instances
 
-Run the same image in separate Compose projects with separate databases, topics, and
-consumer groups. Copy `.env.pl.example` and `.env.it.example` to host-only files
+Run the same image in separate Compose projects with one MongoDB database and separate country collections, topics, and consumer groups. Copy `.env.pl.example` and `.env.it.example` to host-only files
 `/etc/eagle-eye/pl.env` and `/etc/eagle-eye/it.env` and adjust Mongo credentials.
-Protect them with directory mode 700 and file mode 600. Their database names default
-to `eagle_eye_pl` and `eagle_eye_it`; existing `eagle_eye` history is not migrated.
+Protect them with directory mode 700 and file mode 600. Both default to database `eagle_eye`, with collections `feed_history_pl` and
+`feed_history_it`. Set `EAGLE_EYE_MONGO_COLLECTION` per instance; existing
+`feed_history`, `eagle_eye_pl`, and `eagle_eye_it` history is not migrated automatically.
 
 ```bash
 docker compose --env-file /etc/eagle-eye/pl.env -f compose.eagle-eye.yaml --project-name eagle-eye-pl config --quiet
@@ -226,6 +227,7 @@ Automatic deployment reads these two files and updates each project sequentially
 alias `eagle-eye-pl` or `eagle-eye-it`. Configure APISIX routing explicitly for each
 alias before retiring the existing service: its current `eagle-eye:8080` route does
 not select a country. The existing city API does not enforce nation-specific access;
-separate Mongo databases provide the intended isolation when configured correctly.
+separate Mongo collections provide the intended grouping when configured correctly;
+they are not access-control boundaries.
 The Kafka consumer remains unimplemented; enabling the flag alone does not consume.
 Do not stop the old project until routing and any required history migration are ready.

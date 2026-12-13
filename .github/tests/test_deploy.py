@@ -29,7 +29,7 @@ with open(os.environ['DOCKER_LOG'], 'a') as out:
 if args[0] == os.environ.get('FAIL_COMMAND'):
     sys.exit(9)
 if '--format' in args and 'json' in args:
-    print(json.dumps({'services': {'eagle-eye': {'environment': {'EAGLE_EYE_KAFKA_TOPICS': os.environ.get('TEST_TOPIC', 'eagle-eye.raw-reports.' + os.environ['EAGLE_EYE_DEPLOY_NATION'])}}}}))
+    print(json.dumps({'services': {'eagle-eye': {'environment': {'EAGLE_EYE_KAFKA_TOPICS': os.environ.get('TEST_TOPIC', 'eagle-eye.raw-reports.' + os.environ['EAGLE_EYE_DEPLOY_NATION']), 'EAGLE_EYE_MONGO_COLLECTION': os.environ.get('TEST_COLLECTION', 'feed_history_' + os.environ['EAGLE_EYE_DEPLOY_NATION'])}}}}))
 if args[0] == 'run':
     print('UNRELATED_SECRET=private-value')
 ''')
@@ -109,6 +109,11 @@ if args[0] == 'run':
         self.assertEqual(result.returncode, 0, result.stderr)
         up = next(c['args'] for c in calls if 'up' in c['args'])
         self.assertEqual(up[up.index('--project-name') + 1], 'eagle-eye-it')
+
+    def test_wrong_country_collection_prevents_deployment(self):
+        result, calls = self.run_deploy(TEST_COLLECTION='feed_history_it')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any(c['args'][0] == 'build' or 'up' in c['args'] for c in calls))
 
     def test_wrong_country_topic_prevents_deployment(self):
         result, calls = self.run_deploy(TEST_TOPIC='eagle-eye.raw-reports.it')
