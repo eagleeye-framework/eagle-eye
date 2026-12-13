@@ -56,7 +56,6 @@ JDK for IDE SDK, IDE Maven runner and command-line builds.
 ./mvnw verify
 ./mvnw spring-boot:run
 java -jar target/eagle-eye-0.1.0.jar
-bash .github/scripts/smoke.sh
 python3 -m unittest discover -s .github/tests -v
 ```
 
@@ -134,7 +133,7 @@ Do not pass provider API keys, polling targets or cron settings to Eagle Eye.
 .github/workflows provides CI, verified-JAR deployment and tagged releases using the
 Wrapper/JDK 27. CI runs Mongo integration tests, the disabled startup smoke, deployment
 regressions, Compose validation and Docker build. There is no Kafka broker requirement
-because the consumer is disabled by default. deploy.sh packages exactly one
+because the consumer is disabled by default. The shared deploy action packages exactly one
 verified JAR and updates only each country application service; it never deploys general infra.
 EAGLE_EYE_ENV_DIR defaults to /etc/eagle-eye; pl.env and it.env configure independent country projects using one database and separate collections. Preserve
 the host-file Docker fallback and temporary-secret cleanup. Do not print or shell-source
@@ -158,3 +157,7 @@ examples use the shared eagle_eye database with feed_history_pl / feed_history_i
 Deployment rejects a collection name that mismatches the selected country. Preserve
 existing data: no implicit migration or deletion of older collections/databases.
 Collections group data but do not enforce security isolation or event geography.
+
+Deployment and smoke checks use pinned composite actions in the private
+`eagleeye-framework/eagle-eye-actions` repository. Keep deployment orchestration
+tests alongside the shared action scripts; do not reintroduce local copies.

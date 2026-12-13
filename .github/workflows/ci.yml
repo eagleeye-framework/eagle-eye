@@ -51,14 +51,16 @@ jobs:
           version: v5.6.0
       - name: Verify Docker Compose availability
         run: docker compose version
-      - name: Check deployment orchestration
+      - name: Check runner bootstrap and workflow configuration
         run: python3 -m unittest discover -s .github/tests -v
       - name: Build and verify
         env:
           EAGLE_EYE_TEST_MONGODB_URI: mongodb://127.0.0.1:${{ job.services.mongodb.ports['27017'] }}/eagle_eye_test
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
       - name: Smoke-check startup without Kafka or provider credentials
-        run: bash .github/scripts/smoke.sh
+        uses: eagleeye-framework/eagle-eye-actions/smoke@ffa78df18c6b9331c048f8aff8212fb0f7e11a0c
+        with:
+          service: eagle-eye
       - name: Validate application Compose stack
         run: |
           docker compose --env-file .env.pl.example -f compose.eagle-eye.yaml config --quiet

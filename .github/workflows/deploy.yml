@@ -55,4 +55,6 @@ jobs:
         env:
           EAGLE_EYE_DEPLOY_NATION: ${{ matrix.nation }}
           EAGLE_EYE_ENV_DIR: ${{ vars.EAGLE_EYE_ENV_DIR || '/etc/eagle-eye' }}
-        run: bash .github/scripts/deploy.sh
+        uses: eagleeye-framework/eagle-eye-actions/deploy@ffa78df18c6b9331c048f8aff8212fb0f7e11a0c
+        with:
+          service: eagle-eye
