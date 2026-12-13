@@ -59,7 +59,7 @@ java -jar target/eagle-eye-0.1.0.jar
 
 Windows uses mvnw.cmd. Default startup requires no provider credentials or running Kafka
 broker. Stop foreground runs with Ctrl+C. MongoDB must be reachable to query real history.
-`bash .github/scripts/smoke.sh` checks default startup and stops the application afterward.
+The shared smoke action checks default startup and stops the application afterward.
 
 ## Layout
 
@@ -226,3 +226,13 @@ separate Mongo collections provide the intended grouping when configured correct
 they are not access-control boundaries.
 Enable the Kafka binding only after Kafka and MongoDB are reachable.
 Do not stop the old project until routing and any required history migration are ready.
+
+After a successful country deployment, the deployment script removes unused older
+commit-tagged images for this application. Images referenced by any container and
+the current image are retained. Cleanup never removes volumes or unrelated images;
+it reports cleanup failures without marking a successful service update as failed.
+
+Deployment and startup smoke checks use pinned composite actions from the private
+`eagleeye-framework/eagle-eye-actions` repository. Their deployment regression tests
+run in that repository. Organization Actions access must permit this repository to
+use the shared actions. The pinned commit is reviewed in the shared actions PR.

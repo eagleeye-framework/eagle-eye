@@ -11,10 +11,11 @@ spring:
     admin:
       auto-create: false
   cloud:
+    function:
+      definition: rawReports
     stream:
       default-binder: kafka
       function:
-        definition: rawReports
         autodetect: false
       bindings:
         # Disabled by default; enable only with a reachable broker and MongoDB.
