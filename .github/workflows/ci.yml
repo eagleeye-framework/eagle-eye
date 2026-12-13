@@ -61,7 +61,8 @@ jobs:
         run: bash .github/scripts/smoke.sh
       - name: Validate application Compose stack
         run: |
-          docker compose --env-file .env.example -f compose.eagle-eye.yaml config --quiet
+          docker compose --env-file .env.pl.example -f compose.eagle-eye.yaml config --quiet
+          docker compose --env-file .env.it.example -f compose.eagle-eye.yaml config --quiet
       - name: Build service image
         run: docker build --tag eagle-eye:ci .
       - name: Upload test reports

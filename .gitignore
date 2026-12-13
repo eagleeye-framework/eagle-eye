@@ -15,3 +15,5 @@
 
 # Python deployment-test bytecode.
 __pycache__/
+!.env.pl.example
+!.env.it.example

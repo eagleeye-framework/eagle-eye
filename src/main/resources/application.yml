@@ -19,8 +19,8 @@ spring:
         # Reserved for the owner-implemented rawReports Consumer<RawReport>.
         # No function definition or explicit input-bindings: no consumer is created here.
         rawReports-in-0:
-          destination: ${EAGLE_EYE_KAFKA_TOPICS:eagle-eye.raw-reports.pl,eagle-eye.raw-reports.it}
-          group: ${KAFKA_CONSUMER_GROUP_ID:eagle-eye-history}
+          destination: ${EAGLE_EYE_KAFKA_TOPICS:eagle-eye.raw-reports.pl}
+          group: ${KAFKA_CONSUMER_GROUP_ID:eagle-eye-history-pl}
           content-type: application/json
           consumer:
             auto-startup: ${EAGLE_EYE_KAFKA_ENABLED:false}

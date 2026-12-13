@@ -135,8 +135,8 @@ attempted by this binding configuration, even when its destination/group are con
 | --- | --- | --- |
 | spring.mongodb.uri | MONGODB_URI | mongodb://localhost:27017/eagle_eye |
 | spring.cloud.stream.kafka.binder.brokers | KAFKA_BOOTSTRAP_SERVERS | localhost:9092 |
-| spring.cloud.stream.bindings.rawReports-in-0.destination | EAGLE_EYE_KAFKA_TOPICS | eagle-eye.raw-reports.pl,eagle-eye.raw-reports.it |
-| spring.cloud.stream.bindings.rawReports-in-0.group | KAFKA_CONSUMER_GROUP_ID | eagle-eye-history |
+| spring.cloud.stream.bindings.rawReports-in-0.destination | EAGLE_EYE_KAFKA_TOPICS | eagle-eye.raw-reports.pl |
+| spring.cloud.stream.bindings.rawReports-in-0.group | KAFKA_CONSUMER_GROUP_ID | eagle-eye-history-pl |
 | spring.cloud.stream.bindings.rawReports-in-0.consumer.auto-startup | EAGLE_EYE_KAFKA_ENABLED | false |
 | spring.cloud.stream.bindings.rawReports-in-0.content-type | framework setting | application/json |
 
@@ -195,8 +195,7 @@ self-hosted/linux/eagle-eye labels. Runner group access must include this reposi
 Temurin's setup-java selector remains 27.0.1+100000004 for JDK 27.0.1.1+4.
 
 Deployment verifies the JAR before packaging it in the runtime image, then updates only
-the application service. EAGLE_EYE_ENV_FILE defaults to /etc/eagle-eye/eagle-eye.env on the
-Docker host; the script supports socket-mounted runners without host filesystem mounts,
+the application service. EAGLE_EYE_ENV_DIR defaults to /etc/eagle-eye on the Docker host; the script supports socket-mounted runners without host filesystem mounts,
 cleans temporary secrets and does not deploy general infrastructure. Tag releases publish
 verified JARs. Existing runner bootstrap retains org registration, safe hidden full-line
 registration-token input over stdin, configurable group and persistent state. --wait
@@ -205,3 +204,27 @@ provider call or database migration is part of this refactor.
 
 The first implementation task is an owner-written Spring Cloud Stream rawReports consumer,
 with deliberate validation, acknowledgement/error handling and storage semantics.
+
+## Country instances
+
+Run the same image in separate Compose projects with separate databases, topics, and
+consumer groups. Copy `.env.pl.example` and `.env.it.example` to host-only files
+`/etc/eagle-eye/pl.env` and `/etc/eagle-eye/it.env` and adjust Mongo credentials.
+Protect them with directory mode 700 and file mode 600. Their database names default
+to `eagle_eye_pl` and `eagle_eye_it`; existing `eagle_eye` history is not migrated.
+
+```bash
+docker compose --env-file /etc/eagle-eye/pl.env -f compose.eagle-eye.yaml --project-name eagle-eye-pl config --quiet
+docker compose --env-file /etc/eagle-eye/it.env -f compose.eagle-eye.yaml --project-name eagle-eye-it config --quiet
+docker compose --env-file /etc/eagle-eye/pl.env -f compose.eagle-eye.yaml --project-name eagle-eye-pl up -d --build
+docker compose --env-file /etc/eagle-eye/it.env -f compose.eagle-eye.yaml --project-name eagle-eye-it up -d --build
+```
+
+Automatic deployment reads these two files and updates each project sequentially;
+`EAGLE_EYE_ENV_DIR` changes their directory. Each instance has a distinct network
+alias `eagle-eye-pl` or `eagle-eye-it`. Configure APISIX routing explicitly for each
+alias before retiring the existing service: its current `eagle-eye:8080` route does
+not select a country. The existing city API does not enforce nation-specific access;
+separate Mongo databases provide the intended isolation when configured correctly.
+The Kafka consumer remains unimplemented; enabling the flag alone does not consume.
+Do not stop the old project until routing and any required history migration are ready.

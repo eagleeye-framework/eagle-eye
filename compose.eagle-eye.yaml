@@ -1,4 +1,4 @@
-name: ${COMPOSE_PROJECT_NAME:-eagle-eye}
+name: ${COMPOSE_PROJECT_NAME:-eagle-eye-pl}
 
 services:
   eagle-eye:
@@ -9,9 +9,9 @@ services:
     restart: unless-stopped
     environment:
       KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
-      KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID:-eagle-eye-history}
+      KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID:-eagle-eye-history-pl}
       EAGLE_EYE_KAFKA_ENABLED: ${EAGLE_EYE_KAFKA_ENABLED:-false}
-      EAGLE_EYE_KAFKA_TOPICS: ${EAGLE_EYE_KAFKA_TOPICS:-eagle-eye.raw-reports.pl,eagle-eye.raw-reports.it}
+      EAGLE_EYE_KAFKA_TOPICS: ${EAGLE_EYE_KAFKA_TOPICS:-eagle-eye.raw-reports.pl}
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/eagle_eye}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
     mem_limit: 512m
@@ -21,7 +21,9 @@ services:
     cap_drop:
       - ALL
     networks:
-      - backbone
+      backbone:
+        aliases:
+          - eagle-eye-${EAGLE_EYE_NATION_ID:-pl}
 
 networks:
   backbone:

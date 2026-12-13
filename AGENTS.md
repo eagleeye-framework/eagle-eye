@@ -143,8 +143,8 @@ Do not pass provider API keys, polling targets or cron settings to Eagle Eye.
 Wrapper/JDK 27. CI runs Mongo integration tests, the disabled startup smoke, deployment
 regressions, Compose validation and Docker build. There is no Kafka broker requirement
 because no runtime consumer/producer is implemented. deploy.sh packages exactly one
-verified JAR and updates only the application service; it never deploys general infra.
-EAGLE_EYE_ENV_FILE defaults to /etc/eagle-eye/eagle-eye.env on the Docker host. Preserve
+verified JAR and updates only each country application service; it never deploys general infra.
+EAGLE_EYE_ENV_DIR defaults to /etc/eagle-eye; pl.env and it.env configure independent country projects and databases. Preserve
 the host-file Docker fallback and temporary-secret cleanup. Do not print or shell-source
 server secrets. --wait reports container state, not broker or database readiness.
 
@@ -153,3 +153,9 @@ configurable scope/group and self-hosted/linux/eagle-eye labels. Org runner-grou
 must include this repository. Preserve persistent registration, host networking, identical
 workspace paths, safe full-line hidden token reading, stdin transfer, CRLF handling and
 shell-tracing secrecy. Never pass tokens in command arguments, Docker environment or logs.
+
+Country deployments use the same image, separate `eagle-eye-pl` and `eagle-eye-it`
+Compose projects, separate environment files, country topics, groups and Mongo databases.
+Expose unique `eagle-eye-pl` and `eagle-eye-it` network aliases. Do not silently redirect
+or remove the existing APISIX route or old service; its routing/migration is host-managed.
+The API itself does not enforce nation access. Never claim these settings implement Kafka consumption.
