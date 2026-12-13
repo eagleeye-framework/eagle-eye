@@ -226,3 +226,8 @@ separate Mongo collections provide the intended grouping when configured correct
 they are not access-control boundaries.
 Enable the Kafka binding only after Kafka and MongoDB are reachable.
 Do not stop the old project until routing and any required history migration are ready.
+
+After a successful country deployment, the deployment script removes unused older
+commit-tagged images for this application. Images referenced by any container and
+the current image are retained. Cleanup never removes volumes or unrelated images;
+it reports cleanup failures without marking a successful service update as failed.

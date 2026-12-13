@@ -26,10 +26,20 @@ import json, os, sys
 args = sys.argv[1:]
 with open(os.environ['DOCKER_LOG'], 'a') as out:
     out.write(json.dumps({'args': args, 'image': os.environ.get('EAGLE_EYE_IMAGE'), 'jar': open(os.path.join(args[-1], 'eagle-eye.jar')).read() if args[0] == 'build' else None}) + '\\n')
+if 'up' in args and os.environ.get('FAIL_UP'):
+    sys.exit(9)
 if args[0] == os.environ.get('FAIL_COMMAND'):
     sys.exit(9)
 if '--format' in args and 'json' in args:
     print(json.dumps({'services': {'eagle-eye': {'environment': {'EAGLE_EYE_KAFKA_TOPICS': os.environ.get('TEST_TOPIC', 'eagle-eye.raw-reports.' + os.environ['EAGLE_EYE_DEPLOY_NATION']), 'EAGLE_EYE_MONGO_COLLECTION': os.environ.get('TEST_COLLECTION', 'feed_history_' + os.environ['EAGLE_EYE_DEPLOY_NATION'])}}}}))
+if args[:2] == ['image', 'ls']:
+    print('eagle-eye:' + 'b' * 40)
+    print('eagle-eye:' + 'c' * 40)
+    print('eagle-eye:' + 'a' * 40)
+    print('eagle-eye:manual')
+    print('unrelated:' + 'd' * 40)
+if args[:2] == ['ps', '-a'] and args[-1].endswith('c' * 40):
+    print('other-country-container')
 if args[0] == 'run':
     print('UNRELATED_SECRET=private-value')
 ''')
@@ -81,6 +91,19 @@ if args[0] == 'run':
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(any(c['args'][0] == 'build' or 'up' in c['args'] for c in calls))
         self.assertEqual(list(self.root.glob('eagle-eye-deploy.*')), [])
+
+    def test_cleanup_removes_only_unused_prior_commit_after_success(self):
+        result, calls = self.run_deploy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        removal = [c['args'] for c in calls if c['args'][:2] == ['image', 'rm']]
+        self.assertEqual(removal, [['image', 'rm', 'eagle-eye:' + 'b' * 40]])
+        self.assertGreater(next(i for i, c in enumerate(calls) if c['args'][:2] == ['image', 'rm']),
+                           next(i for i, c in enumerate(calls) if 'up' in c['args']))
+
+    def test_failed_deployment_never_cleans_images(self):
+        result, calls = self.run_deploy(FAIL_UP='1')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any(c['args'][:2] == ['image', 'rm'] for c in calls))
 
     def test_failed_build_prevents_replacing_service(self):
         result, calls = self.run_deploy(FAIL_COMMAND='build')
