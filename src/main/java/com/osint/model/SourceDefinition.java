@@ -21,6 +21,11 @@ public record SourceDefinition(
         Instant collectedAt,
         SourceChannel channel,
         PublisherClassification publisherClassification,
-        AllNewsApiArticle article
+        AllNewsApiArticle article,
+        RssItem rssItem
 ) {
+    public SourceDefinition(String id, RequestedArea requestedArea, Instant collectedAt, SourceChannel channel,
+                            PublisherClassification publisherClassification, AllNewsApiArticle article) {
+        this(id, requestedArea, collectedAt, channel, publisherClassification, article, null);
+    }
 }

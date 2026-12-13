@@ -4,6 +4,7 @@ import java.time.Instant;
 
 import com.osint.model.AllNewsApiArticle;
 import com.osint.model.RequestedArea;
+import com.osint.model.RssItem;
 import com.osint.source.PublisherClassification;
 import com.osint.source.SourceChannel;
 import lombok.Builder;
@@ -29,6 +30,11 @@ public record FeedHistoryEntry(
         Instant collectedAt,
         SourceChannel channel,
         PublisherClassification publisherClassification,
-        AllNewsApiArticle article
+        AllNewsApiArticle article,
+        RssItem rssItem
 ) {
+    public FeedHistoryEntry(String id, RequestedArea requestedArea, Instant collectedAt, SourceChannel channel,
+                            PublisherClassification publisherClassification, AllNewsApiArticle article) {
+        this(id, requestedArea, collectedAt, channel, publisherClassification, article, null);
+    }
 }
