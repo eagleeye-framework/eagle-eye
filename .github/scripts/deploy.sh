@@ -2,7 +2,9 @@
 set -euo pipefail
 
 : "${GITHUB_SHA:?A verified commit SHA is required}"
-env_file="${EAGLE_EYE_ENV_FILE:-/etc/eagle-eye/eagle-eye.env}"
+: "${EAGLE_EYE_DEPLOY_NATION:?Select pl or it}"
+case "$EAGLE_EYE_DEPLOY_NATION" in pl|it) ;; *) echo 'Unsupported deployment nation' >&2; exit 1 ;; esac
+env_file="${EAGLE_EYE_ENV_DIR:-/etc/eagle-eye}/${EAGLE_EYE_DEPLOY_NATION}.env"
 if [[ ! -r "$env_file" ]]; then
   # A socket-mounted runner can access the daemon while lacking host file mounts.
   # Read the host file into a private, short-lived directory; never print it.
@@ -22,8 +24,18 @@ fi
 
 # Shell values override Compose interpolation from the shared env file.
 export EAGLE_EYE_IMAGE="eagle-eye:$GITHUB_SHA"
-compose=(docker compose --env-file "$env_file" --file compose.eagle-eye.yaml --project-name eagle-eye)
+compose=(docker compose --env-file "$env_file" --file compose.eagle-eye.yaml --project-name "eagle-eye-$EAGLE_EYE_DEPLOY_NATION")
 "${compose[@]}" config --quiet
+"${compose[@]}" config --format json | python3 -c '
+import json, os, sys
+try:
+    env = json.load(sys.stdin)["services"]["eagle-eye"]["environment"]
+    nation = os.environ["EAGLE_EYE_DEPLOY_NATION"]
+    if env.get("EAGLE_EYE_KAFKA_TOPICS") != "eagle-eye.raw-reports." + nation:
+        raise ValueError()
+except Exception:
+    sys.exit("Kafka topic must match deployment nation")
+'
 docker network inspect backbone > /dev/null
 shopt -s nullglob
 jars=(target/eagle-eye-*.jar)

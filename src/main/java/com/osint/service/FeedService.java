@@ -9,7 +9,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
-import java.util.List;
 
 @Slf4j
 @Service
@@ -25,7 +24,4 @@ public class FeedService {
                         Sort.by(Sort.Direction.DESC, "collectedAt", "id")));
     }
 
-    public Flux<FeedHistoryEntry> storeFeed(List<FeedHistoryEntry> entryList) {
-        return repository.saveAll(entryList);
-    }
 }

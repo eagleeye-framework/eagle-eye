@@ -1,0 +1,146 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RawReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messageId",
+    "nationId",
+    "sourceId",
+    "requestedArea",
+    "collectedAt",
+    "channel",
+    "publisherClassification",
+    "article"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "ID of this observation; not an upstream article ID or deduplication key."
+    },
+    "nationId": {
+      "type": "string",
+      "pattern": "^[a-z]{2}$",
+      "description": "Collection country, matching the topic suffix."
+    },
+    "sourceId": {
+      "type": "string",
+      "const": "allnewsapi"
+    },
+    "requestedArea": {
+      "$ref": "#/definitions/RequestedArea"
+    },
+    "collectedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "API",
+        "RSS",
+        "SOCIAL"
+      ]
+    },
+    "publisherClassification": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "OFFICIAL",
+        "UNOFFICIAL",
+        null
+      ],
+      "description": "Independent provenance label; does not establish claim verification."
+    },
+    "article": {
+      "$ref": "./allnewsapi-article.schema.json"
+    }
+  },
+  "definitions": {
+    "RequestedArea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "nationId"
+      ],
+      "description": "Search context, not source coverage or resolved event location. Parent-scoped IDs are caller supplied.",
+      "properties": {
+        "scope": {
+          "type": "string",
+          "enum": [
+            "CITY",
+            "REGION",
+            "NATION"
+          ]
+        },
+        "nationId": {
+          "type": "string",
+          "pattern": "^[a-z]{2}$"
+        },
+        "regionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cityId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "CITY"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "regionId",
+              "cityId"
+            ],
+            "properties": {
+              "regionId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "cityId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "REGION"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "regionId"
+            ],
+            "properties": {
+              "regionId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

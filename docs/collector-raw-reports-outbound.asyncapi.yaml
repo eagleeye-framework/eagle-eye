@@ -1,0 +1,40 @@
+asyncapi: 3.0.0
+info:
+  title: Eagle Eye Collector Raw Reports Outbound
+  version: 1.0.0
+  description: Collector publishes and Eagle Eye receives the same raw-report payload.
+    Country is collection context, never inferred event location. Contracts and types
+    only; this document does not implement listeners, publishers, persistence, offset
+    handling, or topic provisioning.
+defaultContentType: application/json
+channels:
+  countryRawReports:
+    address: eagle-eye.raw-reports.{nationId}
+    parameters:
+      nationId:
+        description: Lowercase ISO 3166-1 alpha-2 collection country; initially pl
+          or it.
+    messages:
+      rawReport:
+        $ref: '#/components/messages/RawReport'
+operations:
+  publishRawReport:
+    action: send
+    channel:
+      $ref: '#/channels/countryRawReports'
+    messages:
+    - $ref: '#/channels/countryRawReports/messages/rawReport'
+components:
+  messages:
+    RawReport:
+      name: RawReport
+      title: One collected article observation
+      contentType: application/json
+      payload:
+        $ref: ./schemas/raw-report.schema.json
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+          key:
+            type: string
+            description: sourceId, initially allnewsapi.

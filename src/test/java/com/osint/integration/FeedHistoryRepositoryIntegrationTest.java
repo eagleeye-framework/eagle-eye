@@ -9,15 +9,6 @@ import java.util.List;
 import java.util.UUID;
 
 import com.osint.model.AllNewsApiArticle;
-import com.osint.model.FeedSearchRequest;
-import com.osint.ingestion.FeedListener;
-import com.osint.allnewsapi.AllNewsApiProperties;
-import com.osint.service.FeedService;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.reactive.function.client.ClientResponse;
-import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
-import java.net.URI;
 import com.osint.model.RequestedArea;
 import com.osint.mapper.FeedMapper;
 import com.osint.db.model.FeedHistoryEntry;
@@ -40,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "EAGLE_EYE_TEST_MONGODB_URI", matches = ".+")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"eagle-eye.allnewsapi.api-key=", "eagle-eye.collection.enabled=false"})
+        properties = {"spring.config.import=", "spring.cloud.stream.bindings.rawReports-in-0.consumer.auto-startup=false"})
 class FeedHistoryRepositoryIntegrationTest {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
@@ -53,12 +44,11 @@ class FeedHistoryRepositoryIntegrationTest {
     @Autowired JsonMapper mapper;
     @Autowired FeedMapper feedMapper;
     @Autowired Environment environment;
-    @Autowired FeedService service;
 
     @Test
     void storesDistinctObservationsAndReadsThemByCity() throws Exception {
-        var response = mapper.readTree(Files.readString(Path.of("docs/examples/allnewsapi-news-search-response.json")));
-        var input = (ObjectNode) response.get("articles").get(0).deepCopy();
+        var response = mapper.readTree(Files.readString(Path.of("docs/examples/collector-raw-report.json")));
+        var input = (ObjectNode) response.get("article").deepCopy();
         String url = "https://example.test/history/" + UUID.randomUUID();
         input.put("url", url);
         input.put("futureProviderField", "retained");
@@ -69,20 +59,17 @@ class FeedHistoryRepositoryIntegrationTest {
         var later = earlier.plusSeconds(3600);
         List<String> insertedIds = new ArrayList<>();
         try {
-            var first = repository.save(feedMapper.toHistory(article, earlier, SourceChannel.API,
-                    null, area)).block(TIMEOUT);
+            var first = repository.save(new FeedHistoryEntry(null, area, earlier, SourceChannel.API, null, article)).block(TIMEOUT);
             assertNotNull(first);
             insertedIds.add(first.id());
-            var second = repository.save(feedMapper.toHistory(article, later, SourceChannel.API,
-                    PublisherClassification.UNOFFICIAL, area)).block(TIMEOUT);
+            var second = repository.save(new FeedHistoryEntry(null, area, later, SourceChannel.API, PublisherClassification.UNOFFICIAL, article)).block(TIMEOUT);
             assertNotNull(second);
             insertedIds.add(second.id());
 
             assertNotNull(first.id());
             assertNotEquals(first.id(), second.id());
             var otherArea = new RequestedArea(GeographicScope.CITY, "cz", "slaskie", city);
-            var unrelated = repository.save(feedMapper.toHistory(article, later, SourceChannel.API,
-                    null, otherArea)).block(TIMEOUT);
+            var unrelated = repository.save(new FeedHistoryEntry(null, otherArea, later, SourceChannel.API, null, article)).block(TIMEOUT);
             assertNotNull(unrelated);
             insertedIds.add(unrelated.id());
             var history = repository.findByRequestedAreaNationIdAndRequestedAreaRegionIdAndRequestedAreaCityId(
@@ -129,48 +116,6 @@ class FeedHistoryRepositoryIntegrationTest {
             repository.deleteAllById(insertedIds).block(TIMEOUT);
         }
     }
-    @Test
-    void fetchedPageIsSavedAndAvailableThroughCityApi() throws Exception {
-        var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", "listener-" + UUID.randomUUID());
-        var json = Files.readString(Path.of("docs/examples/allnewsapi-news-search-response.json"));
-        var builder = WebClient.builder().exchangeFunction(request -> Mono.just(
-                ClientResponse.create(HttpStatus.OK).header("Content-Type", "application/json")
-                        .body(json).build()));
-        var listener = new FeedListener(builder,
-                new AllNewsApiProperties(URI.create("https://api.allnewsapi.com"), "test-key"),
-                mapper, feedMapper, service);
-        try {
-            var saved = listener.feedsUpdate(new FeedSearchRequest(area, "Katowice")).block(TIMEOUT);
-            assertNotNull(saved);
-            assertEquals(10, saved.size());
-            for (var entry : saved) {
-                assertNotNull(entry.id());
-                assertEquals(area, entry.requestedArea());
-                assertEquals(SourceChannel.API, entry.channel());
-                assertEquals(PublisherClassification.OFFICIAL, entry.publisherClassification());
-            }
-            var client = WebTestClient.bindToServer().baseUrl("http://127.0.0.1:"
-                    + environment.getRequiredProperty("local.server.port")).build();
-            var result = client.get().uri(uri -> uri.path("/api/feeds")
-                    .queryParam("nationId", area.nationId()).queryParam("regionId", area.regionId())
-                    .queryParam("cityId", area.cityId()).build())
-                    .exchange().expectStatus().isOk().expectBody().returnResult();
-            var items = mapper.readTree(result.getResponseBody());
-            assertEquals(10, items.size());
-            var returnedIds = new java.util.HashSet<String>();
-            for (var item : items) {
-                returnedIds.add(item.get("id").asString());
-                assertEquals("OFFICIAL", item.get("publisherClassification").asString());
-                assertEquals(area.cityId(), item.get("requestedArea").get("cityId").asString());
-            }
-            assertEquals(saved.stream().map(FeedHistoryEntry::id).collect(java.util.stream.Collectors.toSet()), returnedIds);
-        } finally {
-            repository.findByRequestedAreaNationIdAndRequestedAreaRegionIdAndRequestedAreaCityId(
-                    area.nationId(), area.regionId(), area.cityId())
-                    .flatMap(repository::delete).then().block(TIMEOUT);
-        }
-    }
-
     @Test
     void cityPagesAreBoundedNewestFirstWithStableTies() throws Exception {
         String suffix = UUID.randomUUID().toString();

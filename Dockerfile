@@ -4,8 +4,9 @@ WORKDIR /workspace
 COPY pom.xml ./
 COPY .mvn/ .mvn/
 COPY --chmod=0755 mvnw ./mvnw
-COPY docs/allnewsapi-news-search-response.asyncapi.yaml ./docs/
-COPY docs/examples/allnewsapi-news-search-response.json ./docs/examples/
+COPY docs/schemas/ ./docs/schemas/
+COPY docs/*-raw-reports-*.asyncapi.yaml ./docs/
+COPY docs/examples/collector-raw-report.json ./docs/examples/
 COPY tools/model-generation/package*.json tools/model-generation/generate-models.cjs ./tools/model-generation/
 COPY src/ src/
 RUN ./mvnw -B -ntp verify

@@ -1,0 +1,195 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AllNewsApiArticle",
+  "type": "object",
+  "description": "Article fields observed in the user-supplied response. Preserve decoded strings including whitespace, HTML entities, and literal truncation markers. Category, language, sentiment, and entity labels are open strings, not closed taxonomies. This Kafka payload schema also allows null for optional provider fields: generated Java records serialize absent upstream values as null. This does not assert upstream API guarantees.",
+  "additionalProperties": true,
+  "properties": {
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "category": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "content": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Upstream content as returned; the sample contains literal ...[N chars] suffixes. Do not treat this as guaranteed full article text or reconstruct it."
+    },
+    "country": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Publisher country metadata; not evidence of an event's country."
+    },
+    "region": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Publisher macro-region such as americas; not Eagle Eye's administrative REGION scope, a regionId, or an event location."
+    },
+    "lang": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri",
+      "description": "Link to the original article; no article ID is supplied in this sample."
+    },
+    "image": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "publishedAt": {
+      "$ref": "#/definitions/AllNewsApiTimestamp"
+    },
+    "source": {
+      "$ref": "#/definitions/AllNewsApiPublisher"
+    },
+    "authors": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "description": "May be empty. Entries in the sample include names, roles, and URLs; retain each as a string without inferring an author identity.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ai_sentiment": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Provider-generated annotation; does not verify a claim."
+    },
+    "ai_sentiment_scores": {
+      "$ref": "#/definitions/AllNewsApiSentimentScores"
+    },
+    "ai_entities": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "description": "Provider-generated mentions; location mentions are unresolved evidence only.",
+      "items": {
+        "$ref": "#/definitions/AllNewsApiEntity"
+      }
+    },
+    "ai_summary": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Provider-generated summary, sometimes truncated; not original article text."
+    }
+  },
+  "definitions": {
+    "AllNewsApiPublisher": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "description": "Original publisher attribution, distinct from the AllNewsAPI acquisition provider.",
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        }
+      }
+    },
+    "AllNewsApiSentimentScores": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "description": "Numeric values observed on a percentage-like 0 to 100 scale, not probabilities on a 0 to 1 scale. Preserve values; no range or sum invariant is inferred.",
+      "properties": {
+        "negative": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "neutral": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "positive": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "AllNewsApiEntity": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sample labels include location, organization, person, and other. These are provider labels, not Eagle Eye enums or resolved geographic IDs."
+        }
+      }
+    },
+    "AllNewsApiTimestamp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Observed timestamp has a space separator and an explicit offset, for example 2026-12-12 01:50:50+00:00. It is not an RFC 3339 date-time string. Parse the supplied offset explicitly before converting to an Instant; do not assume the JVM default timezone. This pattern describes the supplied sample only.",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$"
+    }
+  }
+}

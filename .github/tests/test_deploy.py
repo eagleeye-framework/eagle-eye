@@ -14,7 +14,8 @@ class DeploymentTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.config = self.root / 'server settings.env'
+        self.config = self.root / 'server settings' / 'pl.env'
+        self.config.parent.mkdir()
         self.config.write_text('UNRELATED_SECRET=private-value\n')
         (self.root / 'target').mkdir()
         (self.root / 'target/eagle-eye-0.1.0.jar').write_bytes(b'verified-jar')
@@ -27,13 +28,15 @@ with open(os.environ['DOCKER_LOG'], 'a') as out:
     out.write(json.dumps({'args': args, 'image': os.environ.get('EAGLE_EYE_IMAGE'), 'jar': open(os.path.join(args[-1], 'eagle-eye.jar')).read() if args[0] == 'build' else None}) + '\\n')
 if args[0] == os.environ.get('FAIL_COMMAND'):
     sys.exit(9)
+if '--format' in args and 'json' in args:
+    print(json.dumps({'services': {'eagle-eye': {'environment': {'EAGLE_EYE_KAFKA_TOPICS': os.environ.get('TEST_TOPIC', 'eagle-eye.raw-reports.' + os.environ['EAGLE_EYE_DEPLOY_NATION'])}}}}))
 if args[0] == 'run':
     print('UNRELATED_SECRET=private-value')
 ''')
         docker.chmod(0o755)
         self.env = dict(os.environ, PATH=str(self.root) + ':' + os.environ['PATH'],
                         DOCKER_LOG=str(self.log), GITHUB_SHA='a' * 40,
-                        EAGLE_EYE_ENV_FILE=str(self.config), TMPDIR=str(self.root))
+                        EAGLE_EYE_ENV_DIR=str(self.config.parent), EAGLE_EYE_DEPLOY_NATION='pl', TMPDIR=str(self.root))
 
     def run_deploy(self, **changes):
         result = subprocess.run(['bash', str(SCRIPT)], env=self.env | changes,
@@ -48,7 +51,7 @@ if args[0] == 'run':
         self.assertFalse(any(c['args'][0] == 'run' for c in calls))
         up = next(c for c in calls if 'up' in c['args'])
         self.assertEqual(up['args'], ['compose', '--env-file', str(self.config),
-                         '--file', 'compose.eagle-eye.yaml', '--project-name', 'eagle-eye', 'up', '--detach',
+                         '--file', 'compose.eagle-eye.yaml', '--project-name', 'eagle-eye-pl', 'up', '--detach',
                          '--no-build', '--pull', 'never', '--no-deps', '--wait',
                          '--wait-timeout', '60', 'eagle-eye'])
         self.assertEqual(up['image'], 'eagle-eye:' + 'a' * 40)
@@ -59,8 +62,8 @@ if args[0] == 'run':
         self.assertFalse(any('compose.yaml' in c['args'] for c in calls))
 
     def test_host_file_can_be_read_without_runner_mount(self):
-        host_path = '/etc/eagle-eye/not-mounted-in-test.env'
-        result, calls = self.run_deploy(EAGLE_EYE_ENV_FILE=host_path)
+        host_path = '/etc/eagle-eye/not-mounted-in-test/pl.env'
+        result, calls = self.run_deploy(EAGLE_EYE_ENV_DIR=str(Path(host_path).parent))
         self.assertEqual(result.returncode, 0, result.stderr)
         reader = next(c['args'] for c in calls if c['args'][0] == 'run')
         self.assertIn('type=bind,src=' + host_path + ',dst=/run/eagle-eye.env,readonly', reader)
@@ -74,7 +77,7 @@ if args[0] == 'run':
         self.assertFalse(temporary_env.exists(), 'temporary secrets must be removed')
 
     def test_failed_host_read_prevents_build_and_deployment(self):
-        result, calls = self.run_deploy(EAGLE_EYE_ENV_FILE='/etc/eagle-eye/not-mounted-in-test.env', FAIL_COMMAND='run')
+        result, calls = self.run_deploy(EAGLE_EYE_ENV_DIR='/etc/eagle-eye/not-mounted-in-test', FAIL_COMMAND='run')
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(any(c['args'][0] == 'build' or 'up' in c['args'] for c in calls))
         self.assertEqual(list(self.root.glob('eagle-eye-deploy.*')), [])
@@ -100,6 +103,17 @@ if args[0] == 'run':
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(any(c['args'][0] == 'build' or 'up' in c['args'] for c in calls))
 
+    def test_italy_uses_independent_project(self):
+        (self.config.parent / 'it.env').write_text('UNRELATED_SECRET=private-value\n')
+        result, calls = self.run_deploy(EAGLE_EYE_DEPLOY_NATION='it')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        up = next(c['args'] for c in calls if 'up' in c['args'])
+        self.assertEqual(up[up.index('--project-name') + 1], 'eagle-eye-it')
+
+    def test_wrong_country_topic_prevents_deployment(self):
+        result, calls = self.run_deploy(TEST_TOPIC='eagle-eye.raw-reports.it')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any(c['args'][0] == 'build' or 'up' in c['args'] for c in calls))
 
 if __name__ == '__main__':
     unittest.main()
