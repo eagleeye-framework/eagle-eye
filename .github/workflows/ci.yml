@@ -58,7 +58,7 @@ jobs:
           EAGLE_EYE_TEST_MONGODB_URI: mongodb://127.0.0.1:${{ job.services.mongodb.ports['27017'] }}/eagle_eye_test
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
       - name: Smoke-check startup without Kafka or provider credentials
-        uses: eagleeye-framework/eagle-eye-actions/smoke@ffa78df18c6b9331c048f8aff8212fb0f7e11a0c
+        uses: eagleeye-framework/eagle-eye-actions/smoke@ffc37bddaf1e3b3b7effbb16726114cf995ae07c
         with:
           service: eagle-eye
       - name: Validate application Compose stack
