@@ -14,10 +14,10 @@ spring:
     stream:
       default-binder: kafka
       function:
+        definition: rawReports
         autodetect: false
       bindings:
-        # Reserved for the owner-implemented rawReports Consumer<RawReport>.
-        # No function definition or explicit input-bindings: no consumer is created here.
+        # Disabled by default; enable only with a reachable broker and MongoDB.
         rawReports-in-0:
           destination: ${EAGLE_EYE_KAFKA_TOPICS:eagle-eye.raw-reports.pl}
           group: ${KAFKA_CONSUMER_GROUP_ID:eagle-eye-history-pl}

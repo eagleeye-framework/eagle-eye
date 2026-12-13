@@ -10,8 +10,7 @@ Poland collector -> eagle-eye.raw-reports.pl --+
 Italy collector  -> eagle-eye.raw-reports.it --+
 ```
 
-**Kafka support here is configuration, contracts and message types only.** No consumer,
-producer, processing function or new persistence logic is implemented. The existing
+An opt-in Kafka consumer maps raw reports into MongoDB history. The existing
 MongoDB history API remains available. The [collector](https://github.com/eagleeye-framework/eagle-eye-collector)
 owns AllNewsAPI HTTP requests, source metadata, country configuration and scheduling;
 those responsibilities have been removed from this repository.
@@ -68,7 +67,7 @@ broker. Stop foreground runs with Ctrl+C. MongoDB must be reachable to query rea
 - `com.osint.api.FeedController` / `service.FeedService`: history reads.
 - `com.osint.db.model.FeedHistoryEntry` / `db.repository.FeedHistoryRepository`: existing
   reactive Mongo history model and queries, without automatic migrations or retention.
-- `com.osint.mapper.FeedMapper`: MapStruct-generated history-to-response projection.
+- `com.osint.mapper.FeedMapper`: MapStruct-generated raw-report-to-history and history-to-response projections. The current history entity has no messageId, nationId or sourceId fields; those transport fields are not stored by this mapping. New history IDs remain null. Mapping performs no I/O or deduplication.
 - `com.osint.model.RawReport`: incoming transport record; `RequestedArea`: collection
   context; `SourceDefinition`: API response item, not a configured source.
 - `com.osint.source`: GeographicScope, SourceChannel and PublisherClassification.
@@ -117,19 +116,18 @@ Optional provider fields can be null on Kafka because generated records represen
 upstream values as null. The shared payload schema describes this wire behavior rather
 than inventing guarantees about the provider's HTTP API.
 
-The Java transport record and article generation support binding only: schema validation,
-country/topic consistency checks, offsets/acknowledgements, poison messages, retries/DLQs,
-replay, idempotent storage and database mapping of transport IDs remain unimplemented.
-No delivery or persistence guarantees are claimed from a contract alone.
+The listener maps and saves each received report. Schema validation, country/topic
+consistency checks, explicit recovery policy and idempotent storage remain future work.
+Mongo IDs are newly assigned; a replay can create another observation. The stored entity
+does not retain messageId, nationId or sourceId as separate fields.
 
 ## Spring Cloud Stream configuration
 
 Eagle Eye uses the regular Kafka binder, not Kafka Streams. The reserved inbound binding
-is `rawReports-in-0`. A future owner-implemented `rawReports` consumer must be explicitly
-selected with `spring.cloud.function.definition=rawReports`. This change intentionally
-contains no function bean, function definition or explicit input-bindings property.
-Function autodetection is disabled. Thus no consumer is created or Kafka connection
-attempted by this binding configuration, even when its destination/group are configured.
+is `rawReports-in-0`. The `rawReports` consumer is explicitly selected; its binding
+is disabled by default. It waits up to 30 seconds for the Mongo write and logs success
+only afterward. Parsing and write failures propagate to the binder. Configure error
+recovery and replay behavior before relying on delivery guarantees.
 
 | Setting | Environment variable | Default |
 | --- | --- | --- |
@@ -142,12 +140,10 @@ attempted by this binding configuration, even when its destination/group are con
 | spring.cloud.stream.bindings.rawReports-in-0.content-type | framework setting | application/json |
 
 Compose defaults point to mongo:27017 and kafka:9092 on backbone. Setting
-EAGLE_EYE_KAFKA_ENABLED=true alone does not implement consumption; add the processing
-function only in a separately assigned task. The Kafka binder automatically creates missing topics when a future binding starts;
+Set EAGLE_EYE_KAFKA_ENABLED=true to start the consumer. The Kafka binder automatically creates missing topics when the binding starts;
 partition expansion, Boot Kafka admin topic creation and consumer broker-side auto-topic
 creation remain disabled. Broker-side auto.create.topics.enable can remain false because
-the binder provisions explicitly through Kafka Admin. No listener or processing function
-is supplied. MongoDB creates the configured database and country history collection on the
+the binder provisions explicitly through Kafka Admin. A rawReports consumer is supplied. MongoDB creates the configured database and country history collection on the
 first successful insert; this cannot occur until storage processing is implemented. Configuration semantics follow the
 [binding reference](https://docs.spring.io/spring-cloud-stream/reference/spring-cloud-stream/binding-properties.html)
 and [Kafka binder options](https://docs.spring.io/spring-cloud-stream/reference/kafka/kafka-binder/config-options.html).
@@ -192,7 +188,7 @@ python3 -m unittest discover -s .github/tests -v
 
 CI runs Maven verify, Mongo integration tests (EAGLE_EYE_TEST_MONGODB_URI), default-startup
 smoke, deployment/bootstrap regressions, Compose validation and Docker build. No Kafka
-broker is required for this contracts-only change. The existing org runner uses
+broker is required for default disabled startup. The existing org runner uses
 self-hosted/linux/eagle-eye labels. Runner group access must include this repository.
 Temurin's setup-java selector remains 27.0.1+100000004 for JDK 27.0.1.1+4.
 
@@ -204,8 +200,7 @@ registration-token input over stdin, configurable group and persistent state. --
 confirms container state rather than broker/database readiness. No production deployment,
 provider call or database migration is part of this refactor.
 
-The first implementation task is an owner-written Spring Cloud Stream rawReports consumer,
-with deliberate validation, acknowledgement/error handling and storage semantics.
+The next implementation task is deliberate message validation, recovery and idempotent storage.
 
 ## Country instances
 
@@ -229,5 +224,5 @@ alias before retiring the existing service: its current `eagle-eye:8080` route d
 not select a country. The existing city API does not enforce nation-specific access;
 separate Mongo collections provide the intended grouping when configured correctly;
 they are not access-control boundaries.
-The Kafka consumer remains unimplemented; enabling the flag alone does not consume.
+Enable the Kafka binding only after Kafka and MongoDB are reachable.
 Do not stop the old project until routing and any required history migration are ready.
