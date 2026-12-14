@@ -173,6 +173,16 @@ page returns 200 with []. Results are SourceDefinition items representing stored
 context, not confirmed event geography. Offset pages can shift as new observations arrive.
 The endpoint does not fetch provider data or consume Kafka.
 
+Keyword search is available at `GET /api/feeds/search?keyword=Katowice&page=0&size=20`.
+It searches titles, descriptions and content in stored AllNewsAPI articles, and titles
+and descriptions in RSS items. Matching is a case-insensitive literal substring; regex
+characters in the keyword are treated literally. Keywords must not be blank. Pagination,
+sorting and the JSON-array response follow the city endpoint. Search covers only this
+instance's configured Mongo collection and does not require area IDs or assign geography.
+The host-managed APISIX configuration needs a route for `/api/feeds/search` before this
+path is available through the gateway. Unanchored substring searches can scan the collection;
+this is not an indexed full-text search.
+
 ## Deployment and checks
 
 Use Compose 2.20+ for application-only deployment; the ignored general stack's inline
@@ -191,6 +201,9 @@ smoke, deployment/bootstrap regressions, Compose validation and Docker build. No
 broker is required for default disabled startup. The existing org runner uses
 self-hosted/linux/eagle-eye labels. Runner group access must include this repository.
 Temurin's setup-java selector remains 27.0.1+100000004 for JDK 27.0.1.1+4.
+Pull requests run CI once; push-triggered CI is limited to main. The image check packages
+the verified JAR with the runtime Dockerfile and removes its temporary image afterward,
+avoiding a second Maven/Node build inside Docker on the shared runner.
 
 Deployment verifies the JAR before packaging it in the runtime image, then updates only
 the application service. EAGLE_EYE_ENV_DIR defaults to /etc/eagle-eye on the Docker host; the script supports socket-mounted runners without host filesystem mounts,
