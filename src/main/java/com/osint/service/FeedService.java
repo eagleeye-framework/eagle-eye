@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import java.util.regex.Pattern;
 
 
 @Slf4j
@@ -17,6 +18,12 @@ import reactor.core.publisher.Mono;
 public class FeedService {
 
     private final FeedHistoryRepository repository;
+
+    /** Searches literal text across this instance's configured history collection. */
+    public Flux<FeedHistoryEntry> searchFeeds(String keyword, int page, int size) {
+        return repository.searchByText(Pattern.quote(keyword), PageRequest.of(page, size,
+                Sort.by(Sort.Direction.DESC, "collectedAt", "id")));
+    }
 
     /**
      * Reads observations collected for this city; does not establish event relevance.

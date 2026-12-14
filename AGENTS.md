@@ -10,6 +10,10 @@
   GET /api/feeds requires nonblank nationId, regionId and cityId. Preserve its JSON
   array response, zero-based page=0, size=20 (maximum 100), invalid parameters=400,
   and Mongo Pageable sorting collectedAt descending then id descending.
+- GET /api/feeds/search accepts a nonblank keyword with the same paging limits and
+  ordering. Search literal substrings case-insensitively across article title,
+  description/content and RSS title/description. Quote user keywords before Mongo
+  regex matching. Search does not require area IDs or resolve event geography.
 - `com.osint.db.model.FeedHistoryEntry` and reactive FeedHistoryRepository retain
   article observations. Queries include parent-scoped nation/region/city IDs.
   Keep repositories behind FeedService in application code. Do not migrate old

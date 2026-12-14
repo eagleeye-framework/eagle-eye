@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import com.osint.model.AllNewsApiArticle;
 import com.osint.model.RequestedArea;
+import com.osint.model.RssItem;
 import com.osint.mapper.FeedMapper;
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.repository.FeedHistoryRepository;
@@ -22,6 +23,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.core.env.Environment;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +37,43 @@ import static org.junit.jupiter.api.Assertions.*;
         properties = {"spring.config.import=", "eagle-eye.mongo.history-collection=feed_history_it", "spring.cloud.stream.bindings.rawReports-in-0.consumer.auto-startup=false"})
 class FeedHistoryRepositoryIntegrationTest {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
+    @Test
+    void keywordSearchMatchesBothPayloadsLiterallyAndPagesResults() {
+        String suffix = UUID.randomUUID().toString();
+        String keyword = suffix + ".*";
+        var now = Instant.parse("2026-12-14T10:00:00Z");
+        var records = new ArrayList<FeedHistoryEntry>();
+        for (String field : List.of("title", "description", "content")) {
+            var article = mapper.convertValue(java.util.Map.of(field, "prefix " + keyword.toUpperCase(java.util.Locale.ROOT)),
+                    AllNewsApiArticle.class);
+            records.add(FeedHistoryEntry.builder().id(field + suffix).collectedAt(now)
+                    .channel(SourceChannel.API).article(article).build());
+        }
+        records.add(FeedHistoryEntry.builder().id("rss-title-" + suffix).collectedAt(now)
+                .channel(SourceChannel.RSS).rssItem(new RssItem(keyword, null, null, null, null)).build());
+        records.add(FeedHistoryEntry.builder().id("rss-text-" + suffix).collectedAt(now)
+                .channel(SourceChannel.RSS).rssItem(new RssItem(null, null, keyword, null, null)).build());
+        records.add(FeedHistoryEntry.builder().id("nonmatch-" + suffix).collectedAt(now)
+                .channel(SourceChannel.RSS).rssItem(new RssItem(suffix + "other", keyword, null, null, null)).build());
+        var expected = records.subList(0, 5).stream().map(FeedHistoryEntry::id)
+                .sorted(java.util.Comparator.reverseOrder()).toList();
+        try {
+            repository.saveAll(records).then().block(TIMEOUT);
+            var found = new ArrayList<String>();
+            for (int page = 0; page < 4; page++) {
+                var result = repository.searchByText(java.util.regex.Pattern.quote(keyword),
+                                PageRequest.of(page, 2, Sort.by(Sort.Direction.DESC, "collectedAt", "id")))
+                        .collectList().block(TIMEOUT);
+                assertNotNull(result);
+                assertTrue(result.size() <= 2);
+                found.addAll(result.stream().map(FeedHistoryEntry::id).toList());
+            }
+            assertEquals(expected, found);
+        } finally {
+            repository.deleteAllById(records.stream().map(FeedHistoryEntry::id).toList()).block(TIMEOUT);
+        }
+    }
 
     @DynamicPropertySource
     static void mongo(DynamicPropertyRegistry properties) {
