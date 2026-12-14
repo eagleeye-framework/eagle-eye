@@ -2,7 +2,7 @@ name: Eagle Eye CI
 
 'on':
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -65,8 +65,19 @@ jobs:
         run: |
           docker compose --env-file .env.pl.example -f compose.eagle-eye.yaml config --quiet
           docker compose --env-file .env.it.example -f compose.eagle-eye.yaml config --quiet
-      - name: Build service image
-        run: docker build --tag eagle-eye:ci .
+      - name: Build verified runtime image
+        run: |
+          build_context="$(mktemp -d)"
+          image_tag="eagle-eye-ci:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker image rm "$image_tag" >/dev/null 2>&1 || true; rm -rf "$build_context"' EXIT
+          mapfile -t jars < <(find target -maxdepth 1 -type f -name 'eagle-eye-*.jar')
+          if [ "${#jars[@]}" -ne 1 ]; then
+            echo 'Expected exactly one verified application JAR' >&2
+            exit 1
+          fi
+          cp "${jars[0]}" "$build_context/eagle-eye.jar"
+          cp .github/docker/Dockerfile.runtime "$build_context/Dockerfile"
+          docker build --tag "$image_tag" "$build_context"
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

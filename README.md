@@ -201,6 +201,9 @@ smoke, deployment/bootstrap regressions, Compose validation and Docker build. No
 broker is required for default disabled startup. The existing org runner uses
 self-hosted/linux/eagle-eye labels. Runner group access must include this repository.
 Temurin's setup-java selector remains 27.0.1+100000004 for JDK 27.0.1.1+4.
+Pull requests run CI once; push-triggered CI is limited to main. The image check packages
+the verified JAR with the runtime Dockerfile and removes its temporary image afterward,
+avoiding a second Maven/Node build inside Docker on the shared runner.
 
 Deployment verifies the JAR before packaging it in the runtime image, then updates only
 the application service. EAGLE_EYE_ENV_DIR defaults to /etc/eagle-eye on the Docker host; the script supports socket-mounted runners without host filesystem mounts,
