@@ -26,7 +26,7 @@ jobs:
   deploy:
     name: Deploy verified Eagle Eye
     needs: verify
-    runs-on: [self-hosted, linux, eagle-eye]
+    runs-on: [self-hosted, linux, eagle-eye, contabo]
     timeout-minutes: 10
     strategy:
       fail-fast: false

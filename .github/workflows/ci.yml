@@ -21,7 +21,7 @@ concurrency:
 jobs:
   verify:
     name: Java 27 / Maven verify
-    runs-on: [self-hosted, linux, eagle-eye]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
       mongodb:
