@@ -199,11 +199,17 @@ python3 -m unittest discover -s .github/tests -v
 CI runs Maven verify, Mongo integration tests (EAGLE_EYE_TEST_MONGODB_URI), default-startup
 smoke, deployment/bootstrap regressions, Compose validation and Docker build. No Kafka
 broker is required for default disabled startup. The existing org runner uses
-self-hosted/linux/eagle-eye labels. Runner group access must include this repository.
+self-hosted/linux/eagle-eye/contabo labels for deployment. CI and release publishing
+use GitHub-hosted ubuntu-24.04 runners. Runner group access must include this repository.
 Temurin's setup-java selector remains 27.0.1+100000004 for JDK 27.0.1.1+4.
 Pull requests run CI once; push-triggered CI is limited to main. The image check packages
 the verified JAR with the runtime Dockerfile and removes its temporary image afterward,
 avoiding a second Maven/Node build inside Docker on the shared runner.
+
+Temporary Contabo deployment preparation and rollback are described in
+[docs/contabo-migration.md](docs/contabo-migration.md). Prepare the new host before
+merging the migration branch: a merged PR triggers deployment. Application logs use
+the json-file driver with a 10 MB limit and three files per container.
 
 Deployment verifies the JAR before packaging it in the runtime image, then updates only
 the application service. EAGLE_EYE_ENV_DIR defaults to /etc/eagle-eye on the Docker host; the script supports socket-mounted runners without host filesystem mounts,

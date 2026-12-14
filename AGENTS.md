@@ -139,12 +139,18 @@ Wrapper/JDK 27. CI runs Mongo integration tests, the disabled startup smoke, dep
 regressions, Compose validation and Docker build. There is no Kafka broker requirement
 because the consumer is disabled by default. The shared deploy action packages exactly one
 verified JAR and updates only each country application service; it never deploys general infra.
+CI and release publication run on GitHub-hosted ubuntu-24.04. Deployment requires
+self-hosted/linux/eagle-eye/contabo labels; never remove the contabo label from the
+deployment selector while both old and temporary hosts have runners registered.
+The host must be prepared before merging migration changes, because merged PRs trigger
+deployment. Keep migration secrets, infrastructure and maintenance scripts host-local.
 EAGLE_EYE_ENV_DIR defaults to /etc/eagle-eye; pl.env and it.env configure independent country projects using one database and separate collections. Preserve
 the host-file Docker fallback and temporary-secret cleanup. Do not print or shell-source
 server secrets. --wait reports container state, not broker or database readiness.
 
 setup-runner.sh uses organization registration at https://github.com/eagleeye-framework,
-configurable scope/group and self-hosted/linux/eagle-eye labels. Org runner-group access
+configurable scope/group and self-hosted/linux/eagle-eye labels. Add the contabo label
+to the new host's runner in organization settings. Org runner-group access
 must include this repository. Preserve persistent registration, host networking, identical
 workspace paths, safe full-line hidden token reading, stdin transfer, CRLF handling and
 shell-tracing secrecy. Never pass tokens in command arguments, Docker environment or logs.
