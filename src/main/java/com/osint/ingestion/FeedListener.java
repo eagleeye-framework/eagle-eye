@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.messaging.Message;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Handles a record on the binder thread so completion follows the database write. */
@@ -28,13 +29,19 @@ public class FeedListener {
     @Bean
     public Consumer<Message<String>> rawReports() {
         return message -> {
-            RawReport report = jsonMapper.readValue(message.getPayload(), RawReport.class);
-            if (report == null) {
-                throw new IllegalArgumentException("Raw report must not be null");
-            }
+            RawReport report = extractRawReport(message);
+            if (report == null) throw new IllegalArgumentException("Raw report must not be null");
             feedService.storeHistoryFeed(feedMapper.toHistory(report)).block(Duration.ofSeconds(30));
             log.info("Stored report: messageId={}, sourceId={}, nationId={}",
                     report.messageId(), report.sourceId(), report.nationId());
         };
+    }
+
+    private RawReport extractRawReport(Message<String> message){
+        try{
+            return jsonMapper.readValue(message.getPayload(), RawReport.class);
+        } catch (JacksonException e) {
+            throw new RuntimeException(e);
+        }
     }
 }

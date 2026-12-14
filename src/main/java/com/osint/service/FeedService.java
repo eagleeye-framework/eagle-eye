@@ -28,6 +28,7 @@ public class FeedService {
     /**
      * Reads observations collected for this city; does not establish event relevance.
      */
+    //TODO we don't have precise city, we need to read from the description and look for the exact city or region
     public Flux<FeedHistoryEntry> retrieveFeedsByCity(String nationId, String regionId, String cityId, int page, int size) {
         return repository.findByRequestedAreaNationIdAndRequestedAreaRegionIdAndRequestedAreaCityId(
                 nationId, regionId, cityId, PageRequest.of(page, size,

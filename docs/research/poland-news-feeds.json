@@ -1,0 +1,9 @@
+{
+  "description": "Poland news feed shortlist restricted to sources verified to provide full article text in the feed. No source automatically starts.",
+  "reviewedAt": "2026-12-13",
+  "country": "pl",
+  "sources": [],
+  "coverageGaps": "No previously shortlisted feed could be verified to consistently include full article text in the feed. City, regional and national coverage remain unfilled.",
+  "configurationWarning": "Research fields must be removed before adapting to CollectorProperties.sources; collector currently does not poll RSS.",
+  "verificationNotes": "PAP MediaRoom documents links to published material, not full-text delivery. Other shortlisted feeds could not be inspected directly during this review. Full article access, pricing, storage and redistribution rights must be verified before adding a source."
+}
