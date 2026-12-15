@@ -12,6 +12,7 @@ services:
       KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID:-eagle-eye-history-pl}
       EAGLE_EYE_KAFKA_ENABLED: ${EAGLE_EYE_KAFKA_ENABLED:-false}
       EAGLE_EYE_KAFKA_TOPICS: ${EAGLE_EYE_KAFKA_TOPICS:-eagle-eye.raw-reports.pl}
+      EAGLE_EYE_KAFKA_DLQ_TOPIC: ${EAGLE_EYE_KAFKA_DLQ_TOPIC:-${EAGLE_EYE_KAFKA_TOPICS:-eagle-eye.raw-reports.pl}.dlq}
       EAGLE_EYE_MONGO_COLLECTION: ${EAGLE_EYE_MONGO_COLLECTION:-feed_history_pl}
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/eagle_eye}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0

@@ -12,8 +12,8 @@ import org.mapstruct.ReportingPolicy;
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING,
         unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface FeedMapper {
-    /** Creates a new history observation; transport identifiers are not stored by this entity. */
-    @Mapping(target = "id", ignore = true)
+    /** Uses messageId as the history ID so redelivery saves the same observation. */
+    @Mapping(target = "id", source = "messageId")
     FeedHistoryEntry toHistory(RawReport report);
 
     SourceDefinition toResponse(FeedHistoryEntry entry);

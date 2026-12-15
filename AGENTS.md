@@ -92,6 +92,11 @@ duplicate observations. Preserve failure propagation and do not log payloads.
 Use Spring Cloud Stream's regular Kafka binder. The rawReports function is explicitly
 selected, with function autodetection and binding auto-startup disabled by default.
 Do not add an Eagle Eye outbound binding: the outbound contract describes the collector.
+The rawReports-in-0 Kafka consumer enables binder-managed DLQ routing to the input
+topic plus .dlq, overridable through EAGLE_EYE_KAFKA_DLQ_TOPIC. Keep failures propagated
+to the binder; do not add a custom StreamBridge DLQ publisher or swallow exceptions.
+The DLQ retains original record values, including malformed input; its contract is
+docs/eagle-eye-raw-reports-dead-letter.asyncapi.yaml. No replay consumer is implemented.
 
 Enable binder auto-create-topics for country destinations; disable auto-add-partitions,
 Boot Kafka admin auto-create and consumer allow.auto.create.topics. Broker-side

@@ -1,0 +1,42 @@
+asyncapi: 3.0.0
+info:
+  title: Eagle Eye Raw Report Dead Letters
+  version: 1.0.0
+  description: >-
+    Kafka binder recovery destination for failures processing rawReports-in-0.
+    Defaults to the input topic followed by .dlq. EAGLE_EYE_KAFKA_DLQ_TOPIC can
+    override it. The binder handles routing after its retry policy is exhausted;
+    this is not a processed-feed event or a separate Spring Cloud Stream output binding.
+    Replay and dead-letter consumption are not implemented.
+defaultContentType: application/octet-stream
+channels:
+  countryRawReportDeadLetters:
+    address: eagle-eye.raw-reports.{nationId}.dlq
+    parameters:
+      nationId:
+        description: Collection country matching the input topic; initially pl or it.
+    messages:
+      failedRawReport:
+        $ref: '#/components/messages/FailedRawReport'
+operations:
+  routeFailedRawReport:
+    action: send
+    channel:
+      $ref: '#/channels/countryRawReportDeadLetters'
+    messages:
+      - $ref: '#/channels/countryRawReportDeadLetters/messages/failedRawReport'
+components:
+  messages:
+    FailedRawReport:
+      name: FailedRawReport
+      title: Original record that could not be processed
+      description: >-
+        The original record value is retained rather than wrapped in a new event.
+        It may contain a valid RawReport or malformed input, so it is not constrained
+        by the RawReport JSON schema. The binder adds diagnostic Kafka headers
+        including x-original-topic, x-exception-message and x-exception-stacktrace
+        as byte arrays. No application replay consumer is defined here.
+      contentType: application/octet-stream
+      payload:
+        type: string
+        format: binary

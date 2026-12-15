@@ -31,6 +31,7 @@ public class FeedListener {
         return message -> {
             RawReport report = extractRawReport(message);
             if (report == null) throw new IllegalArgumentException("Raw report must not be null");
+            if (report.messageId() == null) throw new IllegalArgumentException("MessageId is null");
             feedService.storeHistoryFeed(feedMapper.toHistory(report)).block(Duration.ofSeconds(30));
             log.info("Stored report: messageId={}, sourceId={}, nationId={}",
                     report.messageId(), report.sourceId(), report.nationId());
