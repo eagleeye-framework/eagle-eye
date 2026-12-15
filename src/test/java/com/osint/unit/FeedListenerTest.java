@@ -33,10 +33,29 @@ class FeedListenerTest {
                 Mappers.getMapper(FeedMapper.class)).rawReports();
         var json = Files.readString(Path.of("docs/examples/collector-raw-report.json"));
         listener.accept(MessageBuilder.withPayload(json).build());
-        assertSame(failure, assertThrows(IllegalStateException.class,
-                () -> listener.accept(MessageBuilder.withPayload(json).build())));
+        var exhausted = assertThrows(IllegalStateException.class,
+                () -> listener.accept(MessageBuilder.withPayload(json).build()));
+        assertTrue(reactor.core.Exceptions.isRetryExhausted(exhausted));
+        assertSame(failure, exhausted.getCause());
         assertThrows(RuntimeException.class, () -> listener.accept(MessageBuilder.withPayload("invalid").build()));
         assertThrows(IllegalArgumentException.class, () -> listener.accept(MessageBuilder.withPayload("null").build()));
         assertEquals(2, calls.get());
+    }
+
+    @Test
+    void missingMessageIdIsRejectedBeforeMongoCanGenerateAnId() {
+        var calls = new AtomicInteger();
+        var repository = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {
+                    calls.incrementAndGet();
+                    throw new AssertionError("Invalid reports must not reach Mongo");
+                });
+        var listener = new FeedListener(new FeedService(repository), JsonMapper.builder().build(),
+                Mappers.getMapper(FeedMapper.class)).rawReports();
+        for (String payload : java.util.List.of("{}", "{\"messageId\":null}")) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> listener.accept(MessageBuilder.withPayload(payload).build()));
+        }
+        assertEquals(0, calls.get());
     }
 }

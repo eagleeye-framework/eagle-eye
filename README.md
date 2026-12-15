@@ -116,18 +116,19 @@ Optional provider fields can be null on Kafka because generated records represen
 upstream values as null. The shared payload schema describes this wire behavior rather
 than inventing guarantees about the provider's HTTP API.
 
-The listener maps and saves each received report. Schema validation, country/topic
-consistency checks, explicit recovery policy and idempotent storage remain future work.
-Mongo IDs are newly assigned; a replay can create another observation. The stored entity
-does not retain messageId, nationId or sourceId as separate fields.
+The listener maps and saves each received report. Schema validation and deliberate
+replay handling remain future work; binder-managed dead-letter routing is configured
+below. A supplied messageId maps to Mongo's ID rather than a separate field. Existing
+history is not migrated. The stored entity does not retain nationId or sourceId as
+separate fields.
 
 ## Spring Cloud Stream configuration
 
 Eagle Eye uses the regular Kafka binder, not Kafka Streams. The reserved inbound binding
 is `rawReports-in-0`. The `rawReports` consumer is explicitly selected; its binding
 is disabled by default. It waits up to 30 seconds for the Mongo write and logs success
-only afterward. Parsing and write failures propagate to the binder. Configure error
-recovery and replay behavior before relying on delivery guarantees.
+only afterward. Parsing and write failures must propagate to the binder for recovery.
+Replay behavior and end-to-end recovery guarantees still require verification.
 
 | Setting | Environment variable | Default |
 | --- | --- | --- |
@@ -137,7 +138,20 @@ recovery and replay behavior before relying on delivery guarantees.
 | spring.cloud.stream.bindings.rawReports-in-0.destination | EAGLE_EYE_KAFKA_TOPICS | eagle-eye.raw-reports.pl |
 | spring.cloud.stream.bindings.rawReports-in-0.group | KAFKA_CONSUMER_GROUP_ID | eagle-eye-history-pl |
 | spring.cloud.stream.bindings.rawReports-in-0.consumer.auto-startup | EAGLE_EYE_KAFKA_ENABLED | false |
+| spring.cloud.stream.kafka.bindings.rawReports-in-0.consumer.dlq-name | EAGLE_EYE_KAFKA_DLQ_TOPIC | input topic + .dlq |
 | spring.cloud.stream.bindings.rawReports-in-0.content-type | framework setting | application/json |
+
+Dead-letter routing is enabled on `rawReports-in-0`: after the binder's retry policy
+is exhausted, failed records are routed to `eagle-eye.raw-reports.pl.dlq` or
+`eagle-eye.raw-reports.it.dlq` for the corresponding country deployment. The default
+follows the configured input destination; `EAGLE_EYE_KAFKA_DLQ_TOPIC` overrides it.
+The binder provisions the DLQ when the enabled consumer starts, using the input
+topic's partition count. There is no new output binding, custom publisher, automatic
+replay or DLQ consumer. This does not change consumer retry settings. The listener
+must propagate failures so binder recovery can run; it must not swallow them or
+attempt a separate StreamBridge send. The original value can be malformed JSON;
+the DLQ contract is [documented separately](docs/eagle-eye-raw-reports-dead-letter.asyncapi.yaml).
+See the [Kafka binder DLQ options](https://docs.spring.io/spring-cloud-stream/reference/kafka/kafka-binder/config-options.html).
 
 Compose defaults point to mongo:27017 and kafka:9092 on backbone. Setting
 Set EAGLE_EYE_KAFKA_ENABLED=true to start the consumer. The Kafka binder automatically creates missing topics when the binding starts;

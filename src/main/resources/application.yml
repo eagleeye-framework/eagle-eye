@@ -26,6 +26,11 @@ spring:
           consumer:
             auto-startup: ${EAGLE_EYE_KAFKA_ENABLED:false}
       kafka:
+        bindings:
+          rawReports-in-0:
+            consumer:
+              enable-dlq: true
+              dlq-name: ${EAGLE_EYE_KAFKA_DLQ_TOPIC:${spring.cloud.stream.bindings.rawReports-in-0.destination}.dlq}
         binder:
           brokers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
           auto-create-topics: true

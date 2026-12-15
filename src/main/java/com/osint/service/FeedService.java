@@ -9,6 +9,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.util.retry.Retry;
+
+import java.time.Duration;
 import java.util.regex.Pattern;
 
 
@@ -36,7 +39,9 @@ public class FeedService {
     }
 
     public Mono<Void> storeHistoryFeed(FeedHistoryEntry feed) {
-        return repository.save(feed).then();
+        return repository.save(feed)
+                .then()
+                .retryWhen(Retry.backoff(3, Duration.ofMillis(200)));
     }
 
 }
