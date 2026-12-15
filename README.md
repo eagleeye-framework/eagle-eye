@@ -235,6 +235,25 @@ provider call or database migration is part of this refactor.
 
 The next implementation task is deliberate message validation, recovery and idempotent storage.
 
+## Geographic dictionary reader definition
+
+Apache Commons CSV 1.14.1 is pinned for reading the GeoNames tab-separated file.
+It is not managed by the selected Boot BOM. This stable release requires Java 8+
+and is listed in the [Apache releases](https://commons.apache.org/csv/download_csv.cgi)
+and [Maven Central](https://central.sonatype.com/artifact/org.apache.commons/commons-csv/1.14.1).
+
+`GeoNamesPlaceReader.read()` is a definition only: parsing, persistence and automatic
+import are not implemented. The reader injects instance configuration through `@Value` fields:
+
+- `EAGLE_EYE_GEONAMES_FILE`: path to the extracted UTF-8 country file, blank by default.
+- `EAGLE_EYE_NATION_ID`: instance country code, default `pl`.
+
+For example, set `EAGLE_EYE_GEONAMES_FILE=/data/geonames/PL.txt` in the Polish
+instance's host-only environment file. Docker also needs a read-only bind mount
+making that file accessible at `/data/geonames/PL.txt`; setting the environment
+variable alone does not copy or mount it. No dictionary mount is enabled by default,
+and default startup does not read a file.
+
 ## Country instances
 
 Run the same image in separate Compose projects with one MongoDB database and separate country collections, topics, and consumer groups. Copy `.env.pl.example` and `.env.it.example` to host-only files

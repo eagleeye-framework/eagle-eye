@@ -39,5 +39,8 @@ spring:
             allow.auto.create.topics: false
 
 eagle-eye:
+  geonames:
+    file: ${EAGLE_EYE_GEONAMES_FILE:}
+    country-code: ${EAGLE_EYE_NATION_ID:pl}
   mongo:
     history-collection: ${EAGLE_EYE_MONGO_COLLECTION:feed_history_pl}

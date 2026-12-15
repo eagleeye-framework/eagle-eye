@@ -13,6 +13,8 @@ services:
         max-size: "10m"
         max-file: "3"
     environment:
+      EAGLE_EYE_NATION_ID: ${EAGLE_EYE_NATION_ID:-pl}
+      EAGLE_EYE_GEONAMES_FILE: ${EAGLE_EYE_GEONAMES_FILE:-}
       KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
       KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID:-eagle-eye-history-pl}
       EAGLE_EYE_KAFKA_ENABLED: ${EAGLE_EYE_KAFKA_ENABLED:-false}
