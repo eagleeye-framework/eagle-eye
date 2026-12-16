@@ -21,10 +21,18 @@ services:
       EAGLE_EYE_KAFKA_TOPICS: ${EAGLE_EYE_KAFKA_TOPICS:-eagle-eye.raw-reports.pl}
       EAGLE_EYE_KAFKA_DLQ_TOPIC: ${EAGLE_EYE_KAFKA_DLQ_TOPIC:-${EAGLE_EYE_KAFKA_TOPICS:-eagle-eye.raw-reports.pl}.dlq}
       EAGLE_EYE_MONGO_COLLECTION: ${EAGLE_EYE_MONGO_COLLECTION:-feed_history_pl}
+      EAGLE_EYE_MONGO_PLACES_COLLECTION: ${EAGLE_EYE_MONGO_PLACES_COLLECTION:-locations_pl}
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/eagle_eye}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
     mem_limit: 512m
     read_only: true
+    volumes:
+      - type: bind
+        source: /opt/eagle-eye/geonames/PL.txt
+        target: /data/geonames/PL.txt
+        read_only: true
+        bind:
+          create_host_path: false
     tmpfs:
       - /tmp:size=64m,mode=1777
     cap_drop:

@@ -47,3 +47,4 @@ eagle-eye:
     country-code: ${EAGLE_EYE_NATION_ID:pl}
   mongo:
     history-collection: ${EAGLE_EYE_MONGO_COLLECTION:feed_history_pl}
+    places-collection: ${EAGLE_EYE_MONGO_PLACES_COLLECTION:locations_pl}

@@ -134,6 +134,7 @@ Replay behavior and end-to-end recovery guarantees still require verification.
 | --- | --- | --- |
 | spring.mongodb.uri | MONGODB_URI | mongodb://localhost:27017/eagle_eye |
 | eagle-eye.mongo.history-collection | EAGLE_EYE_MONGO_COLLECTION | feed_history_pl |
+| eagle-eye.mongo.places-collection | EAGLE_EYE_MONGO_PLACES_COLLECTION | locations_pl |
 | spring.cloud.stream.kafka.binder.brokers | KAFKA_BOOTSTRAP_SERVERS | localhost:9092 |
 | spring.cloud.stream.bindings.rawReports-in-0.destination | EAGLE_EYE_KAFKA_TOPICS | eagle-eye.raw-reports.pl |
 | spring.cloud.stream.bindings.rawReports-in-0.group | KAFKA_CONSUMER_GROUP_ID | eagle-eye-history-pl |
