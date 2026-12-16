@@ -134,6 +134,7 @@ Replay behavior and end-to-end recovery guarantees still require verification.
 | --- | --- | --- |
 | spring.mongodb.uri | MONGODB_URI | mongodb://localhost:27017/eagle_eye |
 | eagle-eye.mongo.history-collection | EAGLE_EYE_MONGO_COLLECTION | feed_history_pl |
+| eagle-eye.mongo.places-collection | EAGLE_EYE_MONGO_PLACES_COLLECTION | locations_pl |
 | spring.cloud.stream.kafka.binder.brokers | KAFKA_BOOTSTRAP_SERVERS | localhost:9092 |
 | spring.cloud.stream.bindings.rawReports-in-0.destination | EAGLE_EYE_KAFKA_TOPICS | eagle-eye.raw-reports.pl |
 | spring.cloud.stream.bindings.rawReports-in-0.group | KAFKA_CONSUMER_GROUP_ID | eagle-eye-history-pl |
@@ -234,6 +235,33 @@ confirms container state rather than broker/database readiness. No production de
 provider call or database migration is part of this refactor.
 
 The next implementation task is deliberate message validation, recovery and idempotent storage.
+
+## Geographic dictionary reader definition
+
+Apache Commons CSV 1.14.1 is pinned for reading the GeoNames tab-separated file.
+It is not managed by the selected Boot BOM. This stable release requires Java 8+
+and is listed in the [Apache releases](https://commons.apache.org/csv/download_csv.cgi)
+and [Maven Central](https://central.sonatype.com/artifact/org.apache.commons/commons-csv/1.14.1).
+
+`GeoNamesPlaceReader.read()` imports the configured country file when triggered.
+The reader injects instance configuration through `@Value` fields:
+
+Spring Data MongoDB automatic index creation is enabled for annotated document indexes,
+including the `Place.adminKey` index. MongoDB must be reachable and the application
+account must have permission to create indexes when an index is initialized.
+
+- `EAGLE_EYE_GEONAMES_FILE`: path to the extracted UTF-8 country file, blank by default.
+- `EAGLE_EYE_NATION_ID`: instance country code, default `pl`.
+
+For example, set `EAGLE_EYE_GEONAMES_FILE=/data/geonames/PL.txt` in the Polish
+instance's host-only environment file. Docker also needs a read-only bind mount
+making that file accessible at `/data/geonames/PL.txt`; setting the environment
+variable alone does not copy or mount it. No dictionary mount is enabled by default,
+and default startup does not read a file.
+
+Trigger an import with `POST /internal/geonames/import` on the selected instance.
+It returns HTTP 204 after the import completes. The endpoint has no authentication;
+restrict access to trusted internal clients and do not expose it through public routes.
 
 ## Country instances
 
