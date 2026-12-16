@@ -242,8 +242,12 @@ It is not managed by the selected Boot BOM. This stable release requires Java 8+
 and is listed in the [Apache releases](https://commons.apache.org/csv/download_csv.cgi)
 and [Maven Central](https://central.sonatype.com/artifact/org.apache.commons/commons-csv/1.14.1).
 
-`GeoNamesPlaceReader.read()` is a definition only: parsing, persistence and automatic
-import are not implemented. The reader injects instance configuration through `@Value` fields:
+`GeoNamesPlaceReader.read()` imports the configured country file when triggered.
+The reader injects instance configuration through `@Value` fields:
+
+Spring Data MongoDB automatic index creation is enabled for annotated document indexes,
+including the `Place.adminKey` index. MongoDB must be reachable and the application
+account must have permission to create indexes when an index is initialized.
 
 - `EAGLE_EYE_GEONAMES_FILE`: path to the extracted UTF-8 country file, blank by default.
 - `EAGLE_EYE_NATION_ID`: instance country code, default `pl`.
@@ -253,6 +257,10 @@ instance's host-only environment file. Docker also needs a read-only bind mount
 making that file accessible at `/data/geonames/PL.txt`; setting the environment
 variable alone does not copy or mount it. No dictionary mount is enabled by default,
 and default startup does not read a file.
+
+Trigger an import with `POST /internal/geonames/import` on the selected instance.
+It returns HTTP 204 after the import completes. The endpoint has no authentication;
+restrict access to trusted internal clients and do not expose it through public routes.
 
 ## Country instances
 

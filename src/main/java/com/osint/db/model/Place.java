@@ -2,8 +2,10 @@ package com.osint.db.model;
 
 import java.util.List;
 
+import com.osint.geography.AdminKey;
 import lombok.Builder;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
@@ -21,6 +23,7 @@ public record Place(
         List<String> aliases,
         PlaceType placeType,
         String countryCode,
+        @Indexed AdminKey adminKey,
         String parentGeoId,
         Double latitude,
         Double longitude

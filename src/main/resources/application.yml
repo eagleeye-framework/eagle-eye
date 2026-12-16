@@ -7,6 +7,9 @@ spring:
     keep-alive: true
   mongodb:
     uri: ${MONGODB_URI:mongodb://localhost:27017/eagle_eye}
+  data:
+    mongodb:
+      auto-index-creation: true
   kafka:
     admin:
       auto-create: false
