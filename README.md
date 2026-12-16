@@ -189,6 +189,9 @@ context, not confirmed event geography. Offset pages can shift as new observatio
 The endpoint does not fetch provider data or consume Kafka.
 
 Keyword search is available at `GET /api/feeds/search?keyword=Katowice&page=0&size=20`.
+Place candidates can be searched separately with `GET /api/places/search?keyword=Kato&page=0&size=20`.
+This searches place names and aliases; it does not search reports or resolve event locations.
+The host-managed APISIX configuration needs an explicit route to expose the places endpoint.
 It searches titles, descriptions and content in stored AllNewsAPI articles, and titles
 and descriptions in RSS items. Matching is a case-insensitive literal substring; regex
 characters in the keyword are treated literally. Keywords must not be blank. Pagination,

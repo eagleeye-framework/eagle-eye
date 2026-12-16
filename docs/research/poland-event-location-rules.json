@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "countryCode": "PL",
+  "languageCode": "pl",
+  "defaultResult": "MENTION",
+  "matching": {
+    "scope": "One sentence or headline at a time",
+    "normalization": "NFC",
+    "javaPatternFlags": ["CASE_INSENSITIVE", "UNICODE_CASE", "UNICODE_CHARACTER_CLASS"],
+    "placePlaceholder": "{{place}}",
+    "placeCaptureGroup": "place",
+    "placePatternTemplate": "(?<![\\p{L}\\p{M}\\p{N}])(?<place>{{forms}})(?![\\p{L}\\p{M}\\p{N}])",
+    "placePlaceholderExpansion": "Replace {{forms}} with the detected surface forms, each escaped with Pattern.quote and joined by |. Substitute the resulting template for {{place}} in each rule pattern.",
+    "placeForms": "Use registry names, aliases and separately verified Polish inflections. Preserve diacritics and match whole forms.",
+    "evaluation": "Use Matcher.find(). For each captured mention, apply the first matching rule in file order. Evaluate mentions independently, using the capture offsets to distinguish repeated names.",
+    "promotion": "Use POSSIBLE_EVENT_LOCATION only if the captured name resolves to a single place in context. Keep competing place IDs unresolved.",
+    "evidence": "Retain the original sentence, the captured place text and the rule ID. Collection and publisher metadata alone cannot promote a mention."
+  },
+  "rules": [
+    {
+      "id": "negated-incident",
+      "result": "MENTION",
+      "pattern": "\\bnie\\s+(?:doszło\\s+do\\s+(?:wypadku|kolizji|pożaru|wybuchu|awarii)|wybuchł\\s+pożar|zderzyły\\s+się\\s+(?:samochody|pojazdy|pociągi))\\s+(?:w|we|na terenie)\\s+{{place}}"
+    },
+    {
+      "id": "incident-happened-in-place",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\bdoszło\\s+do\\s+(?:wypadku|kolizji|pożaru|wybuchu|awarii)\\s+(?:w|we|na terenie)\\s+{{place}}"
+    },
+    {
+      "id": "place-before-incident",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\b(?:w|we|na terenie)\\s+{{place}}\\s+(?:doszło\\s+do\\s+(?:wypadku|kolizji|pożaru|wybuchu|awarii)|wybuchł\\s+pożar|zderzyły\\s+się\\s+(?:samochody|pojazdy|pociągi))\\b"
+    },
+    {
+      "id": "fire-or-collision-in-place",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\b(?:wybuchł\\s+pożar|zderzyły\\s+się\\s+(?:samochody|pojazdy|pociągi))\\s+(?:w|we|na terenie)\\s+{{place}}"
+    },
+    {
+      "id": "origin-or-residence",
+      "result": "MENTION",
+      "pattern": "\\b(?:mieszkaniec|mieszkanka|mieszkańcy|strażacy|policjanci|ratownicy)\\s+z\\s+{{place}}"
+    },
+    {
+      "id": "destination",
+      "result": "MENTION",
+      "pattern": "\\b(?:przewieziono|przetransportowano|przewieziony|przewieziona)\\s+do\\s+(?:szpitala\\s+w\\s+)?{{place}}"
+    }
+  ],
+  "examples": [
+    {
+      "text": "W Katowicach doszło do wypadku.",
+      "mention": "Katowicach",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "place-before-incident"
+    },
+    {
+      "text": "Doszło do pożaru w Gliwicach.",
+      "mention": "Gliwicach",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "incident-happened-in-place"
+    },
+    {
+      "text": "Wybuchł pożar w Sosnowcu.",
+      "mention": "Sosnowcu",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "fire-or-collision-in-place"
+    },
+    {
+      "text": "Doszło do pożaru w Gliwicach, a strażacy z Katowic przyjechali na miejsce.",
+      "mention": "Katowic",
+      "expectedResult": "MENTION",
+      "expectedRuleId": "origin-or-residence"
+    },
+    {
+      "text": "Poszkodowanego przewieziono do szpitala w Gliwicach.",
+      "mention": "Gliwicach",
+      "expectedResult": "MENTION",
+      "expectedRuleId": "destination"
+    },
+    {
+      "text": "Nie doszło do wypadku w Katowicach.",
+      "mention": "Katowicach",
+      "expectedResult": "MENTION",
+      "expectedRuleId": "negated-incident"
+    },
+    {
+      "text": "Nie wybuchł pożar w Sosnowcu.",
+      "mention": "Sosnowcu",
+      "expectedResult": "MENTION",
+      "expectedRuleId": "negated-incident"
+    },
+    {
+      "text": "Redakcja w Warszawie opublikowała komunikat.",
+      "mention": "Warszawie",
+      "expectedResult": "MENTION",
+      "expectedRuleId": null
+    }
+  ]
+}

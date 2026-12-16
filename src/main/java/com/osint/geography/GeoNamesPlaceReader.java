@@ -45,9 +45,12 @@ public class GeoNamesPlaceReader {
      *
      * @throws IOException if reading the configured file fails
      */
+
+    private static final List<PlaceType> types = List.of(PlaceType.COUNTRY, PlaceType.REGION, PlaceType.COUNTY,
+            PlaceType.MUNICIPALITY, PlaceType.LOCALITY);
+
     public void read() throws IOException {
-        for (var type : List.of(PlaceType.COUNTRY, PlaceType.REGION, PlaceType.COUNTY,
-                PlaceType.MUNICIPALITY, PlaceType.LOCALITY)) {
+        for (var type : types) {
             try (Reader in = newBufferedReader(Path.of(filePath), StandardCharsets.UTF_8);
                  CSVParser parser = createFormat().parse(in)) {
                 parser.stream().map(this::mapGeoPlaces)
