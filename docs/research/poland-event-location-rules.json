@@ -13,7 +13,7 @@
     ],
     "placePlaceholder": "{{place}}",
     "placeCaptureGroup": "place",
-    "placePatternTemplate": "(?<![\\p{L}\\p{M}\\p{N}])(?<place>{{forms}})(?![\\p{L}\\p{M}\\p{N}])",
+    "placePatternTemplate": "(?<![\\p{L}\\p{M}\\p{N}])(?<![\\p{L}\\p{M}\\p{N}][\\-‐‑])(?<place>{{forms}})(?![\\p{L}\\p{M}\\p{N}]|[\\-‐‑][\\p{L}\\p{M}\\p{N}])",
     "placePlaceholderExpansion": "Replace {{forms}} with the detected surface forms, each escaped with Pattern.quote and joined by |. Substitute the resulting template for {{place}} in each rule pattern.",
     "placeForms": "Use registry names, aliases and separately verified Polish inflections. Preserve diacritics and match whole forms.",
     "evaluation": "Use Matcher.find(). For each captured mention, apply the first matching rule in file order. Evaluate mentions independently, using the capture offsets to distinguish repeated names.",

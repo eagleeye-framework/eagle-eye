@@ -193,8 +193,10 @@ Country and region queries use the same endpoint, for example
 Area and keyword filters are combined before MongoDB sorting and pagination.
 All queries read this instance's configured history collection.
 
-When a keyword exactly matches a locality name or alias in the configured places collection,
-search uses the configured location rules to filter candidate feeds. Set
+When a keyword resolves to a locality in the configured places collection, search uses
+the location rules to filter candidate feeds. Full names and aliases take priority.
+Lookup also accepts spaces in place of hyphens and omitted Polish accents, so
+`bielsko biala` can resolve to `Bielsko-Biała`. Set
 `EAGLE_EYE_LOCATION_RULES_FILE` to a readable rules JSON file, such as
 `docs/research/poland-event-location-rules.json` for local Polish development.
 Compose mounts the host directory `/opt/eagle-eye/location-rules` read-only at
@@ -209,8 +211,10 @@ local-news topic, or explicit event-location negation takes priority. An inciden
 mention or absent classification allows title fallback. Feeds classified as
 `POSSIBLE_EVENT_LOCATION` or `LOCAL_NEWS` are returned, with pagination applied after
 matching. Update the application and mounted rules JSON together when adding result categories.
-Place aliases must include the relevant surface forms. This path can scan
-history within the supplied collection-area filters. Results retain their stored fields.
+Location rules match whole names and aliases from the resolved locality, including
+forms such as `Bielsku` and `Bielsku-Białej` when listed as aliases. Verify and add
+missing inflections to the locality's aliases. This path can scan history within
+the supplied collection-area filters. Results retain their stored fields.
 
 Keyword search is available at `GET /api/feeds/search?keyword=Katowice&page=0&size=20`.
 For keywords without a locality match, it searches titles, descriptions and content in stored AllNewsAPI articles, and titles

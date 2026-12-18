@@ -95,6 +95,9 @@ class FeedHistoryRepositoryIntegrationTest {
                 Place.builder().geoId("partial-" + suffix).name("New " + keyword)
                         .placeType(PlaceType.LOCALITY).build(),
                 Place.builder().geoId("regex-" + suffix).name("York-other" + suffix)
+                        .placeType(PlaceType.LOCALITY).build(),
+                Place.builder().geoId("polish-" + suffix).name("Bielsko-Biała " + suffix)
+                        .aliases(List.of("Bielsku-Białej " + suffix))
                         .placeType(PlaceType.LOCALITY).build());
         try {
             places.saveAll(records);
@@ -104,6 +107,10 @@ class FeedHistoryRepositoryIntegrationTest {
                     matches.stream().map(Place::geoId)
                             .collect(java.util.stream.Collectors.toSet()));
             assertTrue(service.search("missing-" + suffix).isEmpty());
+            assertEquals(List.of("polish-" + suffix), service.search("bielsko biala " + suffix)
+                    .stream().map(Place::geoId).toList());
+            assertEquals(List.of("polish-" + suffix), service.search("Bielsku-Białej " + suffix)
+                    .stream().map(Place::geoId).toList());
         } finally {
             places.deleteAllById(records.stream().map(Place::geoId).toList());
         }

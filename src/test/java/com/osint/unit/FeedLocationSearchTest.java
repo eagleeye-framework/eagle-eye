@@ -12,6 +12,8 @@ import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -64,6 +66,25 @@ class FeedLocationSearchTest {
     }
 
     @Test
+    void spacedAsciiCitySearchMatchesRegisteredInflectionsButRejectsPartialCompoundNames() {
+        var city = Place.builder().geoId("bielsko-biala").name("Bielsko-Biała")
+                .aliases(List.of("Bielsku", "Bielsku-Białej")).build();
+        var reports = List.of(
+                article("short-alias", "Szkolenie", "Odbyło się szkolenie w Bielsku."),
+                article("full-alias", "Szkolenie", "Odbyło się szkolenie w Bielsku-Białej."),
+                article("different-place", "Szkolenie", "Odbyło się szkolenie w Bielsku-Północnym."));
+        var found = service(reports, city).searchFeeds("pl", null, null, "bielsko biala", 0, 20)
+                .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5));
+        assertEquals(List.of("short-alias", "full-alias"), found);
+
+        var withoutShortAlias = Place.builder().name("Bielsko-Biała")
+                .aliases(List.of("Bielsku-Białej")).build();
+        assertEquals(List.of("full-alias"),
+                service(reports, withoutShortAlias).searchFeeds("pl", null, null, "bielsko biala", 0, 20)
+                        .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
+    }
+
+    @Test
     void matchesRealTrainingAndConcertVenuesWithoutPromotingTheParticipatingPoliceUnitsCity() {
         var training = FeedHistoryEntry.builder().id("c3c9f273-6d96-4aa4-a761-8fe43320ef31")
                 .rssItem(new RssItem("Wiedza i współpraca w walce z handlem ludźmi", null,
@@ -87,7 +108,7 @@ class FeedLocationSearchTest {
                 .searchFeeds("pl", null, null, "Sosnowiec", 0, 20)
                 .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
         assertEquals(List.of(concert.id()), service(reports, jastrzebie)
-                .searchFeeds("pl", null, null, "Jastrzębie-Zdrój", 0, 20)
+                .searchFeeds("pl", null, null, "jastrzebie zdroj", 0, 20)
                 .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
         assertTrue(service(reports).searchFeeds("pl", null, null, "Katowice", 0, 20)
                 .collectList().block(Duration.ofSeconds(5)).isEmpty());
@@ -136,7 +157,11 @@ class FeedLocationSearchTest {
 
     private FeedService service(List<FeedHistoryEntry> observations, Place place) {
         var places = (PlaceRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
-                new Class<?>[]{PlaceRepository.class}, (proxy, method, args) -> List.of(place));
+                new Class<?>[]{PlaceRepository.class}, (proxy, method, args) -> {
+                    var pattern = Pattern.compile((String) args[0], Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                    return Stream.concat(Stream.of(place.name()), place.aliases().stream())
+                            .anyMatch(name -> pattern.matcher(name).matches()) ? List.of(place) : List.of();
+                });
         var history = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {
                     assertEquals("search", method.getName());
