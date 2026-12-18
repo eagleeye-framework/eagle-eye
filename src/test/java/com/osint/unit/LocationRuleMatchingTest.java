@@ -38,7 +38,7 @@ class LocationRuleMatchingTest {
         String text = "Nie doszło do wypadku w Katowicach, ale doszło do pożaru w Katowicach.";
         var matches = match(text, "Katowicach");
         assertEquals(2, matches.size());
-        assertEquals(LocationRules.Result.MENTION, value(matches.get(0), "result"));
+        assertEquals(LocationRules.Result.NEGATED_EVENT_LOCATION, value(matches.get(0), "result"));
         assertEquals(LocationRules.Result.POSSIBLE_EVENT_LOCATION, value(matches.get(1), "result"));
         assertNotEquals(value(matches.get(0), "start"), value(matches.get(1), "start"));
     }
@@ -67,7 +67,7 @@ class LocationRuleMatchingTest {
             assertEquals(Optional.empty(), method.invoke(service, "Katowice w wiadomościach.", place, rules));
             assertEquals(Optional.of(LocationRules.Result.MENTION), method.invoke(service,
                     "Strażacy z Katowic przyjechali na miejsce.", place, rules));
-            assertEquals(Optional.of(LocationRules.Result.MENTION), method.invoke(service,
+            assertEquals(Optional.of(LocationRules.Result.NEGATED_EVENT_LOCATION), method.invoke(service,
                     "Nie doszło do wypadku w Katowicach.", place, rules));
             assertEquals(Optional.of(LocationRules.Result.POSSIBLE_EVENT_LOCATION), method.invoke(service,
                     "W Katowicach doszło do pożaru.", place, rules));

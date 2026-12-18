@@ -6,21 +6,95 @@
   "matching": {
     "scope": "One sentence or headline at a time",
     "normalization": "NFC",
-    "javaPatternFlags": ["CASE_INSENSITIVE", "UNICODE_CASE", "UNICODE_CHARACTER_CLASS"],
+    "javaPatternFlags": [
+      "CASE_INSENSITIVE",
+      "UNICODE_CASE",
+      "UNICODE_CHARACTER_CLASS"
+    ],
     "placePlaceholder": "{{place}}",
     "placeCaptureGroup": "place",
-    "placePatternTemplate": "(?<![\\p{L}\\p{M}\\p{N}])(?<place>{{forms}})(?![\\p{L}\\p{M}\\p{N}])",
+    "placePatternTemplate": "(?<![\\p{L}\\p{M}\\p{N}])(?<![\\p{L}\\p{M}\\p{N}][\\-‐‑])(?<place>{{forms}})(?![\\p{L}\\p{M}\\p{N}]|[\\-‐‑][\\p{L}\\p{M}\\p{N}])",
     "placePlaceholderExpansion": "Replace {{forms}} with the detected surface forms, each escaped with Pattern.quote and joined by |. Substitute the resulting template for {{place}} in each rule pattern.",
     "placeForms": "Use registry names, aliases and separately verified Polish inflections. Preserve diacritics and match whole forms.",
     "evaluation": "Use Matcher.find(). For each captured mention, apply the first matching rule in file order. Evaluate mentions independently, using the capture offsets to distinguish repeated names.",
-    "promotion": "Use POSSIBLE_EVENT_LOCATION only if the captured name resolves to a single place in context. Keep competing place IDs unresolved.",
+    "promotion": "Use POSSIBLE_EVENT_LOCATION for explicit event-location wording and LOCAL_NEWS for an explicit local topic. These are candidate relevance signals. Keep competing geographic IDs unresolved.",
     "evidence": "Retain the original sentence, the captured place text and the rule ID. Collection and publisher metadata alone cannot promote a mention."
   },
   "rules": [
     {
+      "id": "negated-visit-location",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\bnie\\s+odwiedzili\\s+(?:[\\p{L}\\p{M}-]+\\s+){0,18}(?:w|we)\\s+{{place}}"
+    },
+    {
+      "id": "visit-location",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\bodwiedzili\\s+(?:[\\p{L}\\p{M}-]+\\s+){0,18}(?:w|we)\\s+{{place}}"
+    },
+    {
+      "id": "emergency-operation-venue",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\bprzeprowadzili\\s+(?:dziś\\s+)?działania\\s+na\\s+terenie\\s+(?:[\\p{L}\\p{M}-]+\\s+){1,10}(?:w|we)\\s+{{place}}"
+    },
+    {
+      "id": "assault-location",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\bpobicie\\s+(?:przy\\s+ulicy\\s+[\\p{L}\\p{M}-]+\\s+)?(?:w|we)\\s+{{place}}"
+    },
+    {
+      "id": "crossing-incident-location",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\b(?:wyłamała|wyłamał|wyłamali)\\s+rogatkę\\s+(?:w|we)\\s+{{place}}"
+    },
+    {
+      "id": "local-crossing-topic",
+      "result": "LOCAL_NEWS",
+      "pattern": "\\bna\\s+przejeździe\\s+kolejowym\\s+(?:w|we)\\s+{{place}}"
+    },
+    {
+      "id": "local-news-heading",
+      "result": "LOCAL_NEWS",
+      "pattern": "^\\s*{{place}}\\s*[:–—]\\s*\\p{L}"
+    },
+    {
       "id": "negated-incident",
-      "result": "MENTION",
+      "result": "NEGATED_EVENT_LOCATION",
       "pattern": "\\bnie\\s+(?:doszło\\s+do\\s+(?:wypadku|kolizji|pożaru|wybuchu|awarii)|wybuchł\\s+pożar|zderzyły\\s+się\\s+(?:samochody|pojazdy|pociągi))\\s+(?:w|we|na terenie)\\s+{{place}}"
+    },
+    {
+      "id": "negated-scheduled-event-location",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\bnie\\s+\\b(?:w|we)\\s+{{place}}(?:\\s+przy\\s+ulicy\\s+[\\p{L}\\p{M}-]+(?:\\s+[0-9]+[\\p{L}]?)?)?\\s+(?:odbyło|odbyła|odbył|odbyły|odbędzie|odbędą)\\s+się\\s+(?:szkolenie|spotkanie|konferencja|koncert|ćwiczenia|warsztaty)\\b"
+    },
+    {
+      "id": "negated-place-before-scheduled-event",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\b(?:w|we)\\s+{{place}}(?:\\s+przy\\s+ulicy\\s+[\\p{L}\\p{M}-]+(?:\\s+[0-9]+[\\p{L}]?)?)?\\s+nie\\s+(?:odbyło|odbyła|odbył|odbyły|odbędzie|odbędą)\\s+się\\s+(?:szkolenie|spotkanie|konferencja|koncert|ćwiczenia|warsztaty)\\b"
+    },
+    {
+      "id": "negated-scheduled-event-before-place",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\bnie\\s+(?:odbyło|odbyła|odbył|odbyły|odbędzie|odbędą)\\s+się\\s+(?:szkolenie|spotkanie|konferencja|koncert|ćwiczenia|warsztaty)\\b\\s+\\b(?:w|we)\\s+{{place}}"
+    },
+    {
+      "id": "negated-event-subject-before-place",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\b(?:szkolenie|spotkanie|konferencja|koncert|ćwiczenia|warsztaty)\\b\\s+nie\\s+(?:odbyło|odbyła|odbył|odbyły|odbędzie|odbędą)\\s+się\\s+\\b(?:w|we)\\s+{{place}}"
+    },
+    {
+      "id": "place-before-scheduled-event",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\b(?:w|we)\\s+{{place}}(?:\\s+przy\\s+ulicy\\s+[\\p{L}\\p{M}-]+(?:\\s+[0-9]+[\\p{L}]?)?)?\\s+(?:odbyło|odbyła|odbył|odbyły|odbędzie|odbędą)\\s+się\\s+(?:szkolenie|spotkanie|konferencja|koncert|ćwiczenia|warsztaty)\\b"
+    },
+    {
+      "id": "scheduled-event-before-place",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\b(?:odbyło|odbyła|odbył|odbyły|odbędzie|odbędą)\\s+się\\s+(?:szkolenie|spotkanie|konferencja|koncert|ćwiczenia|warsztaty)\\b\\s+\\b(?:w|we)\\s+{{place}}"
+    },
+    {
+      "id": "event-subject-before-place",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\b(?:szkolenie|spotkanie|konferencja|koncert|ćwiczenia|warsztaty)\\b\\s+(?:odbyło|odbyła|odbył|odbyły|odbędzie|odbędą)\\s+się\\s+\\b(?:w|we)\\s+{{place}}"
     },
     {
       "id": "incident-happened-in-place",
@@ -82,18 +156,180 @@
     {
       "text": "Nie doszło do wypadku w Katowicach.",
       "mention": "Katowicach",
-      "expectedResult": "MENTION",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
       "expectedRuleId": "negated-incident"
     },
     {
       "text": "Nie wybuchł pożar w Sosnowcu.",
       "mention": "Sosnowcu",
-      "expectedResult": "MENTION",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
       "expectedRuleId": "negated-incident"
     },
     {
       "text": "Redakcja w Warszawie opublikowała komunikat.",
       "mention": "Warszawie",
+      "expectedResult": "MENTION",
+      "expectedRuleId": null
+    },
+    {
+      "text": "We wtorek w siedzibie Komendy Miejskiej Policji w Bielsku-Białej przy ulicy Wapiennej odbyło się szkolenie, którego głównym celem było przygotowanie policjantów do działania w sytuacjach bezpośredniego zagrożenia życia i zdrowia.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "place-before-scheduled-event"
+    },
+    {
+      "text": "W Bielsku-Białej przy ulicy Wapiennej 12 odbędzie się szkolenie.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "place-before-scheduled-event"
+    },
+    {
+      "text": "W Katowicach odbyło się spotkanie.",
+      "mention": "Katowicach",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "place-before-scheduled-event"
+    },
+    {
+      "text": "W Gliwicach odbyła się konferencja.",
+      "mention": "Gliwicach",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "place-before-scheduled-event"
+    },
+    {
+      "text": "W Sosnowcu odbył się koncert.",
+      "mention": "Sosnowcu",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "place-before-scheduled-event"
+    },
+    {
+      "text": "W Bielsku-Białej odbyły się ćwiczenia.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "place-before-scheduled-event"
+    },
+    {
+      "text": "W Bielsku-Białej odbędą się warsztaty.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "place-before-scheduled-event"
+    },
+    {
+      "text": "Odbyło się szkolenie w Bielsku-Białej.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "scheduled-event-before-place"
+    },
+    {
+      "text": "Konferencja odbędzie się w Bielsku-Białej.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "event-subject-before-place"
+    },
+    {
+      "text": "W Bielsku-Białej przy ulicy Wapiennej nie odbyło się szkolenie.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "negated-place-before-scheduled-event"
+    },
+    {
+      "text": "Nie odbyło się szkolenie w Bielsku-Białej.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "negated-scheduled-event-before-place"
+    },
+    {
+      "text": "Konferencja nie odbędzie się w Bielsku-Białej.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "negated-event-subject-before-place"
+    },
+    {
+      "text": "Strażacy z Katowic potwierdzili, że w Bielsku-Białej odbyło się szkolenie.",
+      "mention": "Katowic",
+      "expectedResult": "MENTION",
+      "expectedRuleId": "origin-or-residence"
+    },
+    {
+      "text": "Konferencja o Bielsku-Białej odbędzie się w Katowicach.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "MENTION",
+      "expectedRuleId": null
+    },
+    {
+      "text": "W Bielsku-Białej przy ulicy Wapiennej, a później w Gliwicach odbyło się szkolenie.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "MENTION",
+      "expectedRuleId": null
+    },
+    {
+      "text": "Nie w Bielsku-Białej odbędzie się szkolenie, lecz w Katowicach.",
+      "mention": "Bielsku-Białej",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "negated-scheduled-event-location"
+    },
+    {
+      "text": "Katowice: Kierowcy coraz częściej korzystają z centrów przesiadkowych",
+      "mention": "Katowice",
+      "expectedResult": "LOCAL_NEWS",
+      "expectedRuleId": "local-news-heading"
+    },
+    {
+      "text": "Śląscy policjanci po raz kolejny odwiedzili dzieciaki przebywające na oddziałach w Górnośląskim Centrum Zdrowia Dziecka w Katowicach.",
+      "mention": "Katowicach",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "visit-location"
+    },
+    {
+      "text": "Nie odwiedzili dzieci przebywających w szpitalu w Katowicach.",
+      "mention": "Katowicach",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "negated-visit-location"
+    },
+    {
+      "text": "Strażacy i pirotechnicy przeprowadzili dziś działania na terenie Wydziału Nauk Przyrodniczych Uniwersytetu Śląskiego w Katowicach.",
+      "mention": "Katowicach",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "emergency-operation-venue"
+    },
+    {
+      "text": "Pobicie w Katowicach. Policja podejrzewa tych mężczyzn",
+      "mention": "Katowicach",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "assault-location"
+    },
+    {
+      "text": "Pobicie przy ulicy Bażantów w Katowicach",
+      "mention": "Katowicach",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "assault-location"
+    },
+    {
+      "text": "Wyłamała rogatkę w Katowicach. Sprawą zajęła się policja",
+      "mention": "Katowicach",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "crossing-incident-location"
+    },
+    {
+      "text": "Niebezpieczna sytuacja na przejeździe kolejowym w Katowicach.",
+      "mention": "Katowicach",
+      "expectedResult": "LOCAL_NEWS",
+      "expectedRuleId": "local-crossing-topic"
+    },
+    {
+      "text": "Wydarzenie, którego współorganizatorem była Komenda Wojewódzka Policji w Katowicach, połączyło muzykę i śpiew.",
+      "mention": "Katowicach",
+      "expectedResult": "MENTION",
+      "expectedRuleId": null
+    },
+    {
+      "text": "Katowiccy policjanci czuwali nad bezpieczeństwem podczas spotkania GKS-u Katowice z Wisłą Kraków.",
+      "mention": "Katowice",
+      "expectedResult": "MENTION",
+      "expectedRuleId": null
+    },
+    {
+      "text": "W Porcie Lotniczym Katowice-Pyrzowice odbyło się szkolenie.",
+      "mention": "Katowice",
       "expectedResult": "MENTION",
       "expectedRuleId": null
     }

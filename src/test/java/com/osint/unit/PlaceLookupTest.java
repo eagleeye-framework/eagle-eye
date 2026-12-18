@@ -40,6 +40,28 @@ class PlaceLookupTest {
     }
 
     @Test
+    void resolvesSpacedAsciiNameAndPrefersAnExactName() {
+        var city = Place.builder().geoId("city").name("Bielsko-Biała")
+                .aliases(List.of("Bielsku", "Bielsku-Białej")).build();
+        var competingSpelling = Place.builder().geoId("another").name("Bielsko-Biala").build();
+        var repository = (PlaceRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{PlaceRepository.class}, (proxy, method, args) -> {
+                    var pattern = Pattern.compile((String) args[0], Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                    assertFalse(pattern.matcher("Nowe Bielsko-Biała").matches());
+                    assertFalse(pattern.matcher("Bielsko-Biała II").matches());
+                    return List.of(city, competingSpelling).stream()
+                            .filter(place -> pattern.matcher(place.name()).matches()
+                                    || (place.aliases() != null && place.aliases().stream()
+                                            .anyMatch(alias -> pattern.matcher(alias).matches())))
+                            .toList();
+                });
+        var service = new PlaceService(repository);
+        assertEquals(List.of(city, competingSpelling), service.search("bielsko biala"));
+        assertEquals(List.of(competingSpelling), service.search("Bielsko-Biala"));
+        assertEquals(List.of(city), service.search("bielsku"));
+    }
+
+    @Test
     void feedSearchLooksUpPlacesOnSubscriptionForBothMatchesAndAnEmptyList() {
         var candidate = Place.builder().geoId("one").name("York").placeType(PlaceType.LOCALITY).build();
         for (List<Place> candidates : List.of(List.<Place>of(), List.of(candidate))) {
