@@ -197,6 +197,13 @@ When a keyword exactly matches a locality name or alias in the configured places
 search uses the configured location rules to filter candidate feeds. Set
 `EAGLE_EYE_LOCATION_RULES_FILE` to a readable rules JSON file, such as
 `docs/research/poland-event-location-rules.json` for local Polish development.
+Compose mounts the host directory `/opt/eagle-eye/location-rules` read-only at
+`/data/location-rules`. Before deploying this manifest, create the host directory
+and place the country rules files there with read permissions for container UID 10001.
+For Poland, copy the supplied JSON to `/opt/eagle-eye/location-rules/pl.json` and set
+`EAGLE_EYE_LOCATION_RULES_FILE=/data/location-rules/pl.json` in `/etc/eagle-eye/pl.env`.
+Configure each country instance with its own rules file. The mount requires the host
+directory to exist and disables automatic directory creation.
 Each description is evaluated sentence by sentence. Its classification takes priority;
 the title is evaluated only when the description has no classification for that place.
 Feeds with a possible event-location match are returned, with pagination applied after

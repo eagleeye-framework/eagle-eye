@@ -29,6 +29,12 @@ services:
     read_only: true
     volumes:
       - type: bind
+        source: /opt/eagle-eye/location-rules
+        target: /data/location-rules
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
         source: /opt/eagle-eye/geonames/PL.txt
         target: /data/geonames/PL.txt
         read_only: true
