@@ -13,6 +13,10 @@ import com.osint.model.RequestedArea;
 import com.osint.model.RssItem;
 import com.osint.mapper.FeedMapper;
 import com.osint.db.model.FeedHistoryEntry;
+import com.osint.db.model.Place;
+import com.osint.db.model.PlaceType;
+import com.osint.db.repository.PlaceRepository;
+import com.osint.service.PlaceService;
 import com.osint.db.repository.FeedHistoryRepository;
 import com.osint.source.PublisherClassification;
 import com.osint.source.GeographicScope;
@@ -62,7 +66,7 @@ class FeedHistoryRepositoryIntegrationTest {
             repository.saveAll(records).then().block(TIMEOUT);
             var found = new ArrayList<String>();
             for (int page = 0; page < 4; page++) {
-                var result = repository.searchByText(java.util.regex.Pattern.quote(keyword),
+                var result = repository.search(null, null, null, keyword,
                                 PageRequest.of(page, 2, Sort.by(Sort.Direction.DESC, "collectedAt", "id")))
                         .collectList().block(TIMEOUT);
                 assertNotNull(result);
@@ -72,6 +76,36 @@ class FeedHistoryRepositoryIntegrationTest {
             assertEquals(expected, found);
         } finally {
             repository.deleteAllById(records.stream().map(FeedHistoryEntry::id).toList()).block(TIMEOUT);
+        }
+    }
+
+    @Autowired PlaceRepository places;
+
+    @Test
+    void placeLookupMatchesWholeLocalityNamesAndAliasesOnly() {
+        String suffix = UUID.randomUUID().toString();
+        String keyword = "York.*" + suffix;
+        var records = List.of(
+                Place.builder().geoId("exact-" + suffix).name(keyword)
+                        .placeType(PlaceType.LOCALITY).build(),
+                Place.builder().geoId("alias-" + suffix).name("Another name")
+                        .aliases(List.of(keyword)).placeType(PlaceType.LOCALITY).build(),
+                Place.builder().geoId("region-" + suffix).name(keyword)
+                        .placeType(PlaceType.REGION).build(),
+                Place.builder().geoId("partial-" + suffix).name("New " + keyword)
+                        .placeType(PlaceType.LOCALITY).build(),
+                Place.builder().geoId("regex-" + suffix).name("York-other" + suffix)
+                        .placeType(PlaceType.LOCALITY).build());
+        try {
+            places.saveAll(records);
+            var service = new PlaceService(places);
+            var matches = service.search(keyword.toLowerCase(java.util.Locale.ROOT));
+            assertEquals(java.util.Set.of("exact-" + suffix, "alias-" + suffix),
+                    matches.stream().map(Place::geoId)
+                            .collect(java.util.stream.Collectors.toSet()));
+            assertTrue(service.search("missing-" + suffix).isEmpty());
+        } finally {
+            places.deleteAllById(records.stream().map(Place::geoId).toList());
         }
     }
 
