@@ -26,21 +26,100 @@ class FeedLocationSearchTest {
 
     @Test
     void prioritizesDescriptionFallsBackToTitleAndFiltersBeforePaging() {
-        var rejected = article("origin", "W Katowicach doszło do pożaru.",
+        var titleAfterOrigin = article("title-after-origin", "W Katowicach doszło do pożaru.",
                 "Strażacy z Katowic przyjechali na miejsce.");
+        var negated = article("negated", "W Katowicach doszło do pożaru.",
+                "Nie doszło do pożaru w Katowicach.");
         var titleOnly = article("title", "W Katowicach doszło do pożaru.", null);
         var descriptionFirst = article("description", "Nie doszło do pożaru w Katowicach.",
                 "Komunikat służb. W Katowicach doszło do pożaru.");
         var rss = FeedHistoryEntry.builder().id("rss")
                 .rssItem(new RssItem("Komunikat", null, "W Katowicach doszło do pożaru.", null, null)).build();
         var noEvidence = article("mention", "Katowice w wiadomościach.", "Komunikat służb.");
-        var service = service(List.of(rejected, titleOnly, descriptionFirst, rss, noEvidence));
-        assertEquals(List.of("title", "description", "rss"),
+        var service = service(List.of(titleAfterOrigin, negated, titleOnly, descriptionFirst, rss, noEvidence));
+        assertEquals(List.of("title-after-origin", "title", "description", "rss"),
                 service.searchFeeds(null, null, null, "Katowice", 0, 20)
                         .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
-        assertEquals(List.of("description"),
+        assertEquals(List.of("title"),
                 service.searchFeeds(null, null, null, "Katowice", 1, 1)
                         .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
+    }
+
+    @Test
+    void returnsBielskoBialaTrainingReportUsingItsDescriptionAndInflectedAlias() {
+        String description = "We wtorek w siedzibie Komendy Miejskiej Policji w Bielsku-Białej "
+                + "przy ulicy Wapiennej odbyło się szkolenie, którego głównym celem było przygotowanie "
+                + "policjantów do działania w sytuacjach bezpośredniego zagrożenia życia i zdrowia.";
+        var training = FeedHistoryEntry.builder().id("training")
+                .rssItem(new RssItem("Policjanci szkolili się z żołnierzami 18 Bielskiego Batalionu "
+                        + "Powietrznodesantowego", null, description, null, null)).build();
+        var cancelled = article("cancelled", "W Bielsku-Białej odbędzie się szkolenie.",
+                "Nie odbędzie się szkolenie w Bielsku-Białej.");
+        var origin = article("origin", "Szkolenie", "Strażacy z Bielska-Białej pojechali na szkolenie.");
+        var place = Place.builder().geoId("bielsko-biala").name("Bielsko-Biała")
+                .aliases(List.of("Bielsku-Białej", "Bielska-Białej")).build();
+        assertEquals(List.of("training"), service(List.of(training, cancelled, origin), place)
+                .searchFeeds("pl", null, null, "Bielsko-Biała", 0, 20)
+                .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
+    }
+
+    @Test
+    void matchesRealTrainingAndConcertVenuesWithoutPromotingTheParticipatingPoliceUnitsCity() {
+        var training = FeedHistoryEntry.builder().id("c3c9f273-6d96-4aa4-a761-8fe43320ef31")
+                .rssItem(new RssItem("Wiedza i współpraca w walce z handlem ludźmi", null,
+                        "Wczoraj w Komendzie Miejskiej Policji w Sosnowcu odbyło się szkolenie "
+                                + "poświęcone problematyce handlu ludźmi. W przedsięwzięciu udział wzięli "
+                                + "funkcjonariusze Placówki Straży Granicznej w Sosnowcu oraz podkom. "
+                                + "Szymon Czysz z Wydziału Prewencji Komendy Wojewódzkiej Policji w Katowicach.",
+                        null, null)).build();
+        var concert = FeedHistoryEntry.builder().id("be8e50c2-9245-4ae2-a3e7-805ec485a6fe")
+                .rssItem(new RssItem("Koncert Równościowy – muzyka, która łączy kultury "
+                        + "i przypomina o prawach człowieka", null,
+                        "W Jastrzębiu-Zdroju odbył się Koncert Równościowy zorganizowany z okazji "
+                                + "Międzynarodowego Dnia Praw Człowieka. Wydarzenie, którego współorganizatorem "
+                                + "była Komenda Wojewódzka Policji w Katowicach, połączyło muzykę, śpiew "
+                                + "i prezentację kulturowego dziedzictwa mniejszości narodowych.",
+                        null, null)).build();
+        var reports = List.of(training, concert);
+        var sosnowiec = Place.builder().name("Sosnowiec").aliases(List.of("Sosnowcu")).build();
+        var jastrzebie = Place.builder().name("Jastrzębie-Zdrój").aliases(List.of("Jastrzębiu-Zdroju")).build();
+        assertEquals(List.of(training.id()), service(reports, sosnowiec)
+                .searchFeeds("pl", null, null, "Sosnowiec", 0, 20)
+                .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
+        assertEquals(List.of(concert.id()), service(reports, jastrzebie)
+                .searchFeeds("pl", null, null, "Jastrzębie-Zdrój", 0, 20)
+                .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
+        assertTrue(service(reports).searchFeeds("pl", null, null, "Katowice", 0, 20)
+                .collectList().block(Duration.ofSeconds(5)).isEmpty());
+    }
+
+    @Test
+    void includesLocalTopicsVisitsAndIncidentsAndUsesTitleAfterAnOriginMention() {
+        var topic = article("transport", "Katowice: Kierowcy coraz częściej korzystają z centrów przesiadkowych",
+                "Ponad 347 tys. wjazdów na parkingi przy katowickich centrach przesiadkowych.");
+        var visit = article("hospital", "Śląscy policjanci wspólnie dla małych pacjentów",
+                "Śląscy policjanci po raz kolejny odwiedzili dzieciaki przebywające na oddziałach "
+                        + "w Górnośląskim Centrum Zdrowia Dziecka w Katowicach.");
+        String html = "<p>Strażacy i pirotechnicy przeprowadzili dziś działania na terenie Wydziału "
+                + "Nauk Przyrodniczych Uniwersytetu Śląskiego w Katowicach.</p>";
+        var campus = FeedHistoryEntry.builder().id("campus")
+                .rssItem(new RssItem("Akcja strażaków i pirotechników na Uniwersytecie Śląskim", null,
+                        html, null, null)).build();
+        var assault = article("assault", "Pobicie w Katowicach. Policja podejrzewa tych mężczyzn",
+                "Policjanci z Katowic próbują ustalić tożsamość trzech mężczyzn podejrzewanych o udział w pobiciu.");
+        var crossing = article("crossing", "Wjechała na przejazd podczas opuszczania rogatek",
+                "Niebezpieczna sytuacja na przejeździe kolejowym w Katowicach.");
+        var institution = article("organization", "Komendant spotkał się z laureatami konkursów",
+                "Komendant Wojewódzki Policji w Katowicach spotkał się z policjantami.");
+        var airport = article("airport", "Służby ćwiczyły działania na miejscu katastrofy lotniczej",
+                "W Porcie Lotniczym Katowice-Pyrzowice odbyło się szkolenie.");
+        var reports = List.of(topic, visit, campus, assault, crossing, institution, airport);
+        var found = service(reports).searchFeeds("pl", null, null, "Katowice", 0, 20)
+                .collectList().block(Duration.ofSeconds(5));
+        assertNotNull(found);
+        assertEquals(List.of("transport", "hospital", "campus", "assault", "crossing"),
+                found.stream().map(FeedHistoryEntry::id).toList());
+        assertEquals(html, found.get(2).rssItem().description());
     }
 
     private FeedHistoryEntry article(String id, String title, String description) {
@@ -51,10 +130,13 @@ class FeedLocationSearchTest {
     }
 
     private FeedService service(List<FeedHistoryEntry> observations) {
+        return service(observations, Place.builder().geoId("candidate").name("Katowice")
+                .aliases(List.of("Katowicach", "Katowic")).build());
+    }
+
+    private FeedService service(List<FeedHistoryEntry> observations, Place place) {
         var places = (PlaceRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
-                new Class<?>[]{PlaceRepository.class}, (proxy, method, args) -> List.of(
-                        Place.builder().geoId("candidate").name("Katowice")
-                                .aliases(List.of("Katowicach", "Katowic")).build()));
+                new Class<?>[]{PlaceRepository.class}, (proxy, method, args) -> List.of(place));
         var history = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {
                     assertEquals("search", method.getName());

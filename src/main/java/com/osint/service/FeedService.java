@@ -153,7 +153,7 @@ public class FeedService {
         }
     }
 
-    /** Returns feeds whose titles or descriptions match the location rules for candidate places. */
+    /** Returns feeds with event-location or local-news relevance to candidate places. */
     private List<FeedHistoryEntry> matchFeeds(List<FeedHistoryEntry> feeds, List<Place> places, LocationRules rules) {
         return feeds.stream().filter(feed -> matchesFeed(feed, places, rules)).toList();
     }
@@ -169,10 +169,17 @@ public class FeedService {
     }
 
     private boolean matchesLocation(String title, String description, List<Place> places, LocationRules rules) {
-        return places.stream().anyMatch(place ->
-                matchDescription(description, place, rules)
-                        .or(() -> matchTitle(title, place, rules))
-                        .orElse(rules.defaultResult()) == LocationRules.Result.POSSIBLE_EVENT_LOCATION);
+        return places.stream().map(place -> matchContent(title, description, place, rules))
+                .anyMatch(result -> result == LocationRules.Result.POSSIBLE_EVENT_LOCATION
+                        || result == LocationRules.Result.LOCAL_NEWS);
+    }
+
+    private LocationRules.Result matchContent(String title, String description, Place place, LocationRules rules) {
+        var descriptionResult = matchDescription(description, place, rules);
+        if (descriptionResult.isPresent() && descriptionResult.get() != LocationRules.Result.MENTION) {
+            return descriptionResult.get();
+        }
+        return matchTitle(title, place, rules).or(() -> descriptionResult).orElse(rules.defaultResult());
     }
 
     private Optional<LocationRules.Result> matchTitle(String title, Place place, LocationRules rules) {
@@ -202,9 +209,10 @@ public class FeedService {
     }
 
     private Optional<LocationRules.Result> summarizeMatches(List<RuleMatch> matches) {
-        for (RuleMatch match : matches) {
-            if (match.result() == LocationRules.Result.POSSIBLE_EVENT_LOCATION) {
-                return Optional.of(LocationRules.Result.POSSIBLE_EVENT_LOCATION);
+        for (var result : List.of(LocationRules.Result.POSSIBLE_EVENT_LOCATION,
+                LocationRules.Result.LOCAL_NEWS, LocationRules.Result.NEGATED_EVENT_LOCATION)) {
+            if (matches.stream().anyMatch(match -> match.result() == result)) {
+                return Optional.of(result);
             }
         }
         return matches.isEmpty()

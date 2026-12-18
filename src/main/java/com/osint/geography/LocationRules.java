@@ -2,7 +2,7 @@ package com.osint.geography;
 
 import java.util.List;
 
-/** Structure of an instance's event-location rules JSON. */
+/** Structure of an instance's locality-relevance rules JSON. */
 public record LocationRules(
         int schemaVersion,
         String countryCode,
@@ -12,7 +12,7 @@ public record LocationRules(
         List<Rule> rules,
         List<Example> examples
 ) {
-    public enum Result { MENTION, POSSIBLE_EVENT_LOCATION }
+    public enum Result { MENTION, NEGATED_EVENT_LOCATION, POSSIBLE_EVENT_LOCATION, LOCAL_NEWS }
 
     public record Matching(
             String scope,

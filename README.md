@@ -204,10 +204,12 @@ For Poland, copy the supplied JSON to `/opt/eagle-eye/location-rules/pl.json` an
 `EAGLE_EYE_LOCATION_RULES_FILE=/data/location-rules/pl.json` in `/etc/eagle-eye/pl.env`.
 Configure each country instance with its own rules file. The mount requires the host
 directory to exist and disables automatic directory creation.
-Each description is evaluated sentence by sentence. Its classification takes priority;
-the title is evaluated only when the description has no classification for that place.
-Feeds with a possible event-location match are returned, with pagination applied after
-matching. Place aliases must include the relevant surface forms. This path can scan
+Each description is evaluated sentence by sentence. A possible event location, explicit
+local-news topic, or explicit event-location negation takes priority. An incidental
+mention or absent classification allows title fallback. Feeds classified as
+`POSSIBLE_EVENT_LOCATION` or `LOCAL_NEWS` are returned, with pagination applied after
+matching. Update the application and mounted rules JSON together when adding result categories.
+Place aliases must include the relevant surface forms. This path can scan
 history within the supplied collection-area filters. Results retain their stored fields.
 
 Keyword search is available at `GET /api/feeds/search?keyword=Katowice&page=0&size=20`.
