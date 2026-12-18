@@ -3,6 +3,7 @@ package com.osint.unit;
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.repository.FeedHistoryRepository;
 import com.osint.service.FeedService;
+import tools.jackson.databind.json.JsonMapper;
 import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -49,6 +50,6 @@ class FeedServiceRetryTest {
                     assertEquals("save", method.getName());
                     return write;
                 });
-        return new FeedService(repository);
+        return new FeedService(repository, JsonMapper.builder().build(), TestPlaces.empty());
     }
 }

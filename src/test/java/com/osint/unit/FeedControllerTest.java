@@ -47,7 +47,7 @@ class FeedControllerTest {
             var calls = new AtomicInteger();
             var client = client(context.getBean(FeedMapper.class), Flux.empty(), calls);
             for (var query : List.of("regionId=slaskie&cityId=katowice",
-                    "nationId=pl&cityId=katowice", "nationId=pl&regionId=slaskie",
+                    "nationId=pl&cityId=katowice", "nationId=pl&keyword=%20",
                     "nationId=&regionId=slaskie&cityId=katowice",
                     "nationId=pl&regionId=&cityId=katowice",
                     "nationId=pl&regionId=slaskie&cityId=%20")) {
@@ -93,6 +93,35 @@ class FeedControllerTest {
         }
     }
 
+    @Test
+    void supportsCountryAndRegionSearchesWithAnOptionalKeyword() {
+        var calls = new AtomicInteger();
+        var repository = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {
+                    assertEquals("search", method.getName());
+                    assertEquals("pl", args[0]);
+                    assertNull(args[2]);
+                    if (calls.get() == 0) {
+                        assertNull(args[1]);
+                        assertNull(args[3]);
+                    } else {
+                        assertEquals("slaskie", args[1]);
+                        assertEquals("fire.*", args[3]);
+                    }
+                    calls.incrementAndGet();
+                    return Flux.empty();
+                });
+        try (var context = new AnnotationConfigApplicationContext("com.osint.mapper")) {
+            var client = WebTestClient.bindToController(new FeedController(new FeedService(repository, JsonMapper.builder().build(), TestPlaces.empty()),
+                    context.getBean(FeedMapper.class))).build();
+            client.get().uri("/api/feeds?nationId=pl").exchange()
+                    .expectStatus().isOk().expectBody().json("[]");
+            client.get().uri("/api/feeds?nationId=pl&regionId=slaskie&keyword=fire.*").exchange()
+                    .expectStatus().isOk().expectBody().json("[]");
+            assertEquals(2, calls.get());
+        }
+    }
+
     private WebTestClient client(FeedMapper mapper, Flux<FeedHistoryEntry> history, AtomicInteger calls) {
         return client(mapper, history, calls, 0, 20);
     }
@@ -100,9 +129,10 @@ class FeedControllerTest {
     private WebTestClient client(FeedMapper mapper, Flux<FeedHistoryEntry> history, AtomicInteger calls, int page, int size) {
         var repository = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {
-                    assertEquals("findByRequestedAreaNationIdAndRequestedAreaRegionIdAndRequestedAreaCityId", method.getName());
+                    assertEquals("search", method.getName());
+                    assertNull(args[3]);
                     assertArrayEquals(new Object[]{"pl", "slaskie", "katowice"}, java.util.Arrays.copyOf(args, 3));
-                    var pageable = (org.springframework.data.domain.Pageable) args[3];
+                    var pageable = (org.springframework.data.domain.Pageable) args[4];
                     assertEquals(page, pageable.getPageNumber());
                     assertEquals(size, pageable.getPageSize());
                     assertEquals(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,
@@ -110,6 +140,6 @@ class FeedControllerTest {
                     calls.incrementAndGet();
                     return history;
                 });
-        return WebTestClient.bindToController(new FeedController(new FeedService(repository), mapper)).build();
+        return WebTestClient.bindToController(new FeedController(new FeedService(repository, JsonMapper.builder().build(), TestPlaces.empty()), mapper)).build();
     }
 }

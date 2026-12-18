@@ -169,7 +169,7 @@ search targets and cron schedules belong in the collector's env files, not Eagle
 The Kafka cluster ID belongs only to the general broker stack and must remain stable
 with its persistent volume. Existing local secrets/configuration are preserved.
 
-## City history API
+## Feed history API
 
 ```bash
 curl --fail-with-body --get 'http://localhost:9080/api/feeds' \
@@ -181,18 +181,30 @@ curl --fail-with-body --get 'http://localhost:9080/api/feeds' \
 ```
 
 APISIX forwards GET /api/feeds to eagle-eye:8080 on backbone. Direct container calls use
-port 8080; the application publishes no host port. Country/region/city IDs are required
-and nonblank. Page defaults to 0; size defaults to 20, from 1 to 100. Invalid values return
+port 8080; the application publishes no host port. Country ID is required. Region and city IDs are optional and must be nonblank when supplied.
+A city ID requires a region ID. An optional nonblank `keyword` narrows results by literal text. Page defaults to 0; size defaults to 20, from 1 to 100. Invalid values return
 400. Mongo applies paging and collectedAt/id descending sorting. No history or an exhausted
 page returns 200 with []. Results are SourceDefinition items representing stored search
 context, not confirmed event geography. Offset pages can shift as new observations arrive.
 The endpoint does not fetch provider data or consume Kafka.
 
+Country and region queries use the same endpoint, for example
+`GET /api/feeds?nationId=pl&regionId=slaskie&keyword=pożar`.
+Area and keyword filters are combined before MongoDB sorting and pagination.
+All queries read this instance's configured history collection.
+
+When a keyword exactly matches a locality name or alias in the configured places collection,
+search uses the configured location rules to filter candidate feeds. Set
+`EAGLE_EYE_LOCATION_RULES_FILE` to a readable rules JSON file, such as
+`docs/research/poland-event-location-rules.json` for local Polish development.
+Each description is evaluated sentence by sentence. Its classification takes priority;
+the title is evaluated only when the description has no classification for that place.
+Feeds with a possible event-location match are returned, with pagination applied after
+matching. Place aliases must include the relevant surface forms. This path can scan
+history within the supplied collection-area filters. Results retain their stored fields.
+
 Keyword search is available at `GET /api/feeds/search?keyword=Katowice&page=0&size=20`.
-Place candidates can be searched separately with `GET /api/places/search?keyword=Kato&page=0&size=20`.
-This searches place names and aliases; it does not search reports or resolve event locations.
-The host-managed APISIX configuration needs an explicit route to expose the places endpoint.
-It searches titles, descriptions and content in stored AllNewsAPI articles, and titles
+For keywords without a locality match, it searches titles, descriptions and content in stored AllNewsAPI articles, and titles
 and descriptions in RSS items. Matching is a case-insensitive literal substring; regex
 characters in the keyword are treated literally. Keywords must not be blank. Pagination,
 sorting and the JSON-array response follow the city endpoint. Search covers only this

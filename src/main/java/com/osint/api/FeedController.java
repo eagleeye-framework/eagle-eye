@@ -30,20 +30,28 @@ public class FeedController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "keyword must not be blank");
         }
         validatePagination(page, size);
-        return service.searchFeeds(keyword, page, size).map(mapper::toResponse);
+        return service.searchFeeds(null, null, null, keyword, page, size).map(mapper::toResponse);
     }
 
     @GetMapping(value = "/api/feeds", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Flux<SourceDefinition> byCity(@RequestParam("nationId") String nationId,
-                                         @RequestParam("regionId") String regionId,
-                                         @RequestParam("cityId") String cityId,
+    public Flux<SourceDefinition> feeds(@RequestParam("nationId") String nationId,
+                                         @RequestParam(value = "regionId", required = false) String regionId,
+                                         @RequestParam(value = "cityId", required = false) String cityId,
+                                         @RequestParam(value = "keyword", required = false) String keyword,
                                          @RequestParam(value = "page", defaultValue = "0") int page,
                                          @RequestParam(value = "size", defaultValue = "20") int size) {
-        if (nationId.isBlank() || regionId.isBlank() || cityId.isBlank()) {
+        if (nationId.isBlank() || (regionId != null && regionId.isBlank())
+                || (cityId != null && cityId.isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Area IDs must not be blank");
         }
+        if (cityId != null && regionId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cityId requires regionId");
+        }
+        if (keyword != null && keyword.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "keyword must not be blank");
+        }
         validatePagination(page, size);
-        return service.retrieveFeedsByCity(nationId, regionId, cityId, page, size).map(mapper::toResponse);
+        return service.searchFeeds(nationId, regionId, cityId, keyword, page, size).map(mapper::toResponse);
     }
 
     private static void validatePagination(int page, int size) {

@@ -29,7 +29,7 @@ class FeedListenerTest {
                     assertEquals("us", entry.article().country());
                     return calls.incrementAndGet() == 1 ? Mono.just(entry) : Mono.error(failure);
                 });
-        var listener = new FeedListener(new FeedService(repository), JsonMapper.builder().build(),
+        var listener = new FeedListener(new FeedService(repository, JsonMapper.builder().build(), TestPlaces.empty()), JsonMapper.builder().build(),
                 Mappers.getMapper(FeedMapper.class)).rawReports();
         var json = Files.readString(Path.of("docs/examples/collector-raw-report.json"));
         listener.accept(MessageBuilder.withPayload(json).build());
@@ -50,7 +50,7 @@ class FeedListenerTest {
                     calls.incrementAndGet();
                     throw new AssertionError("Invalid reports must not reach Mongo");
                 });
-        var listener = new FeedListener(new FeedService(repository), JsonMapper.builder().build(),
+        var listener = new FeedListener(new FeedService(repository, JsonMapper.builder().build(), TestPlaces.empty()), JsonMapper.builder().build(),
                 Mappers.getMapper(FeedMapper.class)).rawReports();
         for (String payload : java.util.List.of("{}", "{\"messageId\":null}")) {
             assertThrows(IllegalArgumentException.class,

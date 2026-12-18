@@ -1,0 +1,21 @@
+package com.osint.unit;
+
+import com.osint.db.repository.PlaceRepository;
+import com.osint.service.PlaceService;
+import java.lang.reflect.Proxy;
+import java.util.List;
+
+final class TestPlaces {
+    private TestPlaces() { }
+
+    static PlaceService empty() {
+        var repository = (PlaceRepository) Proxy.newProxyInstance(TestPlaces.class.getClassLoader(),
+                new Class<?>[]{PlaceRepository.class}, (proxy, method, args) -> {
+                    if (!method.getName().equals("searchByNameOrAliases")) {
+                        throw new AssertionError("Unexpected place repository call: " + method.getName());
+                    }
+                    return List.of();
+                });
+        return new PlaceService(repository);
+    }
+}

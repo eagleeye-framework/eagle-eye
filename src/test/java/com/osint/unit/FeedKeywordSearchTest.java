@@ -5,10 +5,10 @@ import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.repository.FeedHistoryRepository;
 import com.osint.mapper.FeedMapper;
 import com.osint.service.FeedService;
+import tools.jackson.databind.json.JsonMapper;
 import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.springframework.data.domain.PageRequest;
@@ -55,14 +55,17 @@ class FeedKeywordSearchTest {
                                  Flux<FeedHistoryEntry> history, AtomicInteger calls) {
         var repository = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {
-                    assertEquals("searchByText", method.getName());
-                    assertEquals(Pattern.quote(keyword), args[0]);
+                    assertEquals("search", method.getName());
+                    assertNull(args[0]);
+                    assertNull(args[1]);
+                    assertNull(args[2]);
+                    assertEquals(keyword, args[3]);
                     var expected = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "collectedAt", "id"));
-                    assertEquals(expected, (Pageable) args[1]);
+                    assertEquals(expected, (Pageable) args[4]);
                     calls.incrementAndGet();
                     return history;
                 });
         return WebTestClient.bindToController(new FeedController(
-                new FeedService(repository), Mappers.getMapper(FeedMapper.class))).build();
+                new FeedService(repository, JsonMapper.builder().build(), TestPlaces.empty()), Mappers.getMapper(FeedMapper.class))).build();
     }
 }
