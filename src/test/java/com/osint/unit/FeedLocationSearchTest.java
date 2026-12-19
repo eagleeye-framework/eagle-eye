@@ -2,6 +2,7 @@ package com.osint.unit;
 
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.model.Place;
+import com.osint.db.model.PlaceType;
 import com.osint.db.repository.FeedHistoryRepository;
 import com.osint.db.repository.PlaceRepository;
 import com.osint.model.AllNewsApiArticle;
@@ -58,10 +59,19 @@ class FeedLocationSearchTest {
         var cancelled = article("cancelled", "W Bielsku-Białej odbędzie się szkolenie.",
                 "Nie odbędzie się szkolenie w Bielsku-Białej.");
         var origin = article("origin", "Szkolenie", "Strażacy z Bielska-Białej pojechali na szkolenie.");
-        var place = Place.builder().geoId("bielsko-biala").name("Bielsko-Biała")
-                .aliases(List.of("Bielsku-Białej", "Bielska-Białej")).build();
-        assertEquals(List.of("training"), service(List.of(training, cancelled, origin), place)
-                .searchFeeds("pl", null, null, "Bielsko-Biała", 0, 20)
+        var place = Place.builder().geoId("3103402").name("Bielsko-Biała")
+                .placeType(PlaceType.LOCALITY).build();
+        var otherPlace = Place.builder().geoId("other").name("Bielsko").placeType(PlaceType.LOCALITY).build();
+        var service = service(List.of(training, cancelled, origin), place, otherPlace);
+        for (String keyword : List.of("Bielsko-Biała", "Bielsko", "Bielsku-Białej")) {
+            assertEquals(List.of("training"), service.searchFeeds("pl", null, null, keyword, 0, 20)
+                    .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)), keyword);
+        }
+
+        var inflectedRecord = Place.builder().geoId("3103402").name("Bielsku-Białej")
+                .placeType(PlaceType.LOCALITY).build();
+        assertEquals(List.of("training"), service(List.of(training), inflectedRecord)
+                .searchFeeds("pl", null, null, "bielsko biala", 0, 20)
                 .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
     }
 
@@ -102,8 +112,9 @@ class FeedLocationSearchTest {
                                 + "i prezentację kulturowego dziedzictwa mniejszości narodowych.",
                         null, null)).build();
         var reports = List.of(training, concert);
-        var sosnowiec = Place.builder().name("Sosnowiec").aliases(List.of("Sosnowcu")).build();
-        var jastrzebie = Place.builder().name("Jastrzębie-Zdrój").aliases(List.of("Jastrzębiu-Zdroju")).build();
+        var sosnowiec = Place.builder().geoId("3085128").name("Sosnowiec").placeType(PlaceType.LOCALITY).build();
+        var jastrzebie = Place.builder().geoId("3097391").name("Jastrzębie Zdrój")
+                .placeType(PlaceType.LOCALITY).aliases(List.of("Jastrzębie-Zdrój")).build();
         assertEquals(List.of(training.id()), service(reports, sosnowiec)
                 .searchFeeds("pl", null, null, "Sosnowiec", 0, 20)
                 .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
@@ -151,16 +162,23 @@ class FeedLocationSearchTest {
     }
 
     private FeedService service(List<FeedHistoryEntry> observations) {
-        return service(observations, Place.builder().geoId("candidate").name("Katowice")
-                .aliases(List.of("Katowicach", "Katowic")).build());
+        return service(observations, Place.builder().geoId("3096472").name("Katowice")
+                .placeType(PlaceType.LOCALITY).aliases(List.of("Katowice", "Katowicy")).build());
     }
 
-    private FeedService service(List<FeedHistoryEntry> observations, Place place) {
+    private FeedService service(List<FeedHistoryEntry> observations, Place... localities) {
         var places = (PlaceRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{PlaceRepository.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("findById")) {
+                        return Stream.of(localities).filter(candidate -> args[0].equals(candidate.geoId())).findFirst();
+                    }
+                    assertEquals("searchByNameOrAliases", method.getName());
                     var pattern = Pattern.compile((String) args[0], Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-                    return Stream.concat(Stream.of(place.name()), place.aliases().stream())
-                            .anyMatch(name -> pattern.matcher(name).matches()) ? List.of(place) : List.of();
+                    return Stream.of(localities).filter(place -> {
+                        var aliases = place.aliases() == null ? Stream.<String>empty() : place.aliases().stream();
+                        return Stream.concat(Stream.of(place.name()), aliases)
+                                .anyMatch(name -> pattern.matcher(name).matches());
+                    }).toList();
                 });
         var history = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {

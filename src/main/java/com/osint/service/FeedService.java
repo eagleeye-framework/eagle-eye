@@ -53,20 +53,28 @@ public class FeedService {
             return repository.search(nationId, regionId, cityId, null, pageable);
         }
 
-        return Mono.fromCallable(() -> placeService.search(keyword))
-                .subscribeOn(Schedulers.boundedElastic())
-                .flatMapMany(places -> {
-                    log.debug("Keyword lookup matched {} localities", places.size());
-                    if (places.isEmpty()) {
-                        return repository.search(nationId, regionId, cityId, keyword, pageable);
-                    }
-                    var rules = extractLocationRules();
-                    return repository.search(nationId, regionId, cityId, null, Pageable.unpaged(pageable.getSort()))
-                            .buffer(size)
-                            .concatMapIterable(feeds -> matchFeeds(feeds, places, rules))
-                            .skip(pageable.getOffset())
-                            .take(size);
-                });
+        return Flux.defer(() -> searchByKeyword(nationId, regionId, cityId, keyword, pageable))
+                .subscribeOn(Schedulers.boundedElastic());
+    }
+
+    private Flux<FeedHistoryEntry> searchByKeyword(String nationId, String regionId, String cityId,
+                                                   String keyword, Pageable pageable) {
+        var directPlaces = placeService.search(keyword);
+        var rules = loadLocationRules(!directPlaces.isEmpty());
+        if (rules == null) {
+            return repository.search(nationId, regionId, cityId, keyword, pageable);
+        }
+
+        var places = placeService.includeConfiguredAlias(keyword, rules, directPlaces);
+        log.debug("Keyword lookup matched {} localities", places.size());
+        if (places.isEmpty()) {
+            return repository.search(nationId, regionId, cityId, keyword, pageable);
+        }
+        return repository.search(nationId, regionId, cityId, null, Pageable.unpaged(pageable.getSort()))
+                .buffer(pageable.getPageSize())
+                .concatMapIterable(feeds -> matchFeeds(feeds, places, rules))
+                .skip(pageable.getOffset())
+                .take(pageable.getPageSize());
     }
 
     public Mono<Void> storeHistoryFeed(FeedHistoryEntry feed) {
@@ -75,20 +83,19 @@ public class FeedService {
                 .retryWhen(Retry.backoff(3, Duration.ofMillis(200)));
     }
 
-    private List<String> extractNameAndAliases(Place place){
-        return Stream.concat(
-                Stream.of(place.name()),
-                place.aliases() == null
-                ? Stream.<String> empty() : place.aliases().stream()
-        ).filter(Objects::nonNull)
+    private List<String> extractNameAndAliases(Place place, LocationRules rules) {
+        var configured = place.geoId() == null ? null : rules.localityAliases().get(place.geoId());
+        var importedAliases = place.aliases() == null ? Stream.<String>empty() : place.aliases().stream();
+        var extraMentions = configured == null ? Stream.<String>empty() : configured.mentions().stream();
+        return Stream.concat(Stream.of(place.name()), Stream.concat(importedAliases, extraMentions))
+                .filter(Objects::nonNull)
                 .filter(form -> !form.isBlank())
                 .distinct()
                 .toList();
     }
 
-    private String buildRulesPattern(Place place, LocationRules rules){
-        String forms = extractNameAndAliases(place)
-                .stream()
+    private String buildRulesPattern(List<String> names, LocationRules rules) {
+        String forms = names.stream()
                 .map(Pattern::quote)
                 .collect(Collectors.joining("|"));
         return rules.matching().placePatternTemplate().replace("{{forms}}", forms);
@@ -99,12 +106,16 @@ public class FeedService {
 
     /** Matches one sentence or headline. Offsets refer to normalizedText. */
     private List<RuleMatch> matchTextAgainstRules(String text, Place place, LocationRules rules) {
-        if (text == null || text.isBlank() || extractNameAndAliases(place).isEmpty()) {
+        if (text == null || text.isBlank()) {
+            return List.of();
+        }
+        var names = extractNameAndAliases(place, rules);
+        if (names.isEmpty()) {
             return List.of();
         }
         var matching = rules.matching();
         String normalizedText = normalizeText(text, matching.normalization());
-        String placePattern = normalizeText(buildRulesPattern(place, rules), matching.normalization());
+        String placePattern = normalizeText(buildRulesPattern(names, rules), matching.normalization());
         int flags = patternFlags(matching.javaPatternFlags());
         var matches = new ArrayList<RuleMatch>();
         for (var rule : rules.rules()) {
@@ -220,15 +231,21 @@ public class FeedService {
                 : Optional.of(LocationRules.Result.MENTION);
     }
 
-    private LocationRules extractLocationRules(){
+    private LocationRules loadLocationRules(boolean required) {
         if (locationRulesFile == null || locationRulesFile.isBlank()) {
-            throw new IllegalStateException("Set EAGLE_EYE_LOCATION_RULES_FILE for locality matching");
+            if (required) {
+                throw new IllegalStateException("Set EAGLE_EYE_LOCATION_RULES_FILE for locality matching");
+            }
+            return null;
         }
-        try{
+        try {
             return mapper.readValue(new File(locationRulesFile), LocationRules.class);
-        } catch (JacksonException e){
-            log.error("Error during parsing");
-            throw new RuntimeException(e);
+        } catch (JacksonException e) {
+            if (required) {
+                throw e;
+            }
+            log.warn("Could not load location rules for alias lookup. Using literal search.");
+            return null;
         }
     }
 
