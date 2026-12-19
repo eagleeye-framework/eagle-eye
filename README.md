@@ -211,10 +211,15 @@ local-news topic, or explicit event-location negation takes priority. An inciden
 mention or absent classification allows title fallback. Feeds classified as
 `POSSIBLE_EVENT_LOCATION` or `LOCAL_NEWS` are returned, with pagination applied after
 matching. Update the application and mounted rules JSON together when adding result categories.
-Location rules match whole names and aliases from the resolved locality, including
-forms such as `Bielsku` and `Bielsku-Białej` when listed as aliases. Verify and add
-missing inflections to the locality's aliases. This path can scan history within
-the supplied collection-area filters. Results retain their stored fields.
+Location rules match whole names and aliases from the resolved locality. The optional
+`localityAliases` section adds forms by GeoNames locality ID. `keywords` adds query
+shorthand alongside any direct matches, and `mentions` adds forms to look
+for in articles. The Polish rules include `Bielsko` as query shorthand for GeoNames
+locality `3103402`, with article forms such as `Bielsku` and `Bielsku-Białej`. The
+locality must exist in the configured places collection. This path can scan history
+within the supplied collection-area filters. Results retain their stored fields.
+The Polish rules include city inflections compared against the GeoNames import.
+See [Polish alias sources and refresh instructions](docs/research/polish-locality-aliases.md).
 
 Keyword search is available at `GET /api/feeds/search?keyword=Katowice&page=0&size=20`.
 For keywords without a locality match, it searches titles, descriptions and content in stored AllNewsAPI articles, and titles
