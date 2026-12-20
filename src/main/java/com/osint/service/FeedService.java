@@ -2,6 +2,8 @@ package com.osint.service;
 
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.model.Place;
+import com.osint.model.EventLocation;
+import com.osint.model.SourceDefinition;
 import com.osint.db.repository.FeedHistoryRepository;
 import com.osint.geography.LocationRules;
 import lombok.RequiredArgsConstructor;
@@ -75,6 +77,81 @@ public class FeedService {
                 .concatMapIterable(feeds -> matchFeeds(feeds, places, rules))
                 .skip(pageable.getOffset())
                 .take(pageable.getPageSize());
+    }
+
+    /** Enrichs one bounded API page; stored observations and collection context stay untouched. */
+    public Flux<SourceDefinition> locateFeeds(Flux<SourceDefinition> feeds) {
+        return feeds.collectList().flatMapMany(items -> {
+            if (items.isEmpty()) return Flux.empty();
+            return Mono.fromCallable(() -> locatePage(items))
+                    .subscribeOn(Schedulers.boundedElastic())
+                    .flatMapMany(Flux::fromIterable);
+        });
+    }
+
+    private List<SourceDefinition> locatePage(List<SourceDefinition> items) {
+        var rules = loadLocationRules(false);
+        if (rules == null) return items;
+        var candidates = placeService.markerCandidates(rules).stream()
+                .map(place -> new MarkerCandidate(place, extractNameAndAliases(place, rules).stream()
+                        .map(name -> normalizeText(name, rules.matching().normalization()).toLowerCase(Locale.ROOT))
+                        .toList())).toList();
+        return items.stream().map(item -> item.withEventLocation(locateItem(item, candidates, rules))).toList();
+    }
+
+    private EventLocation locateItem(SourceDefinition item, List<MarkerCandidate> candidates, LocationRules rules) {
+        var title = item.article() != null ? item.article().title()
+                : item.rssItem() != null ? item.rssItem().title() : null;
+        var description = item.article() != null ? item.article().description()
+                : item.rssItem() != null ? item.rssItem().description() : null;
+        var text = normalizeText(Objects.toString(title, "") + " " + Objects.toString(description, ""),
+                rules.matching().normalization()).toLowerCase(Locale.ROOT);
+        var possible = candidates.stream()
+                .filter(candidate -> candidate.forms().stream().anyMatch(text::contains))
+                .map(MarkerCandidate::place)
+                .filter(place -> matchContent(title, description, place, rules)
+                        == LocationRules.Result.POSSIBLE_EVENT_LOCATION)
+                .map(place -> new LocatedPlace(place, eventEvidence(title, description, place, rules)))
+                .filter(candidate -> candidate.evidence() != null).toList();
+        var descriptions = possible.stream()
+                .filter(candidate -> candidate.evidence().field() == EventLocation.Field.DESCRIPTION).toList();
+        var preferred = descriptions.isEmpty() ? possible : descriptions;
+        // Missing coordinates must not hide a second candidate and manufacture certainty.
+        if (preferred.size() != 1) return null;
+        var place = preferred.getFirst().place();
+        if (!validCoordinates(place)) return null;
+        var evidence = preferred.getFirst().evidence();
+        return new EventLocation(place.geoId(), place.name(), place.countryCode().toLowerCase(Locale.ROOT),
+                place.latitude(), place.longitude(), EventLocation.Precision.CITY_CENTER, evidence);
+    }
+
+    private record MarkerCandidate(Place place, List<String> forms) { }
+
+    private record LocatedPlace(Place place, EventLocation.Evidence evidence) { }
+
+    private boolean validCoordinates(Place place) {
+        return place.latitude() != null && place.longitude() != null
+                && Double.isFinite(place.latitude()) && Double.isFinite(place.longitude())
+                && Math.abs(place.latitude()) <= 90 && Math.abs(place.longitude()) <= 180;
+    }
+
+    private EventLocation.Evidence eventEvidence(String title, String description, Place place, LocationRules rules) {
+        var descriptionMatch = splitSentences(description, rules.languageCode()).stream()
+                .flatMap(sentence -> matchTextAgainstRules(sentence, place, rules).stream())
+                .filter(match -> match.result() == LocationRules.Result.POSSIBLE_EVENT_LOCATION).findFirst();
+        if (descriptionMatch.isPresent()) {
+            return evidence(EventLocation.Field.DESCRIPTION, descriptionMatch.get());
+        }
+        return matchTextAgainstRules(title, place, rules).stream()
+                .filter(match -> match.result() == LocationRules.Result.POSSIBLE_EVENT_LOCATION).findFirst()
+                .map(match -> evidence(EventLocation.Field.TITLE, match)).orElse(null);
+    }
+
+    private EventLocation.Evidence evidence(EventLocation.Field field, RuleMatch match) {
+        var text = match.normalizedText();
+        var start = text.offsetByCodePoints(match.start(), -Math.min(120, text.codePointCount(0, match.start())));
+        var end = text.offsetByCodePoints(match.end(), Math.min(120, text.codePointCount(match.end(), text.length())));
+        return new EventLocation.Evidence(field, match.ruleId(), text.substring(start, end).strip());
     }
 
     public Mono<Void> storeHistoryFeed(FeedHistoryEntry feed) {

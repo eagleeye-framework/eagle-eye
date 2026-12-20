@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 
-/** Queries stored observations; does not fetch upstream news or resolve event locations. */
+/** Queries stored observations and adds conservative, approximate event-city locations. */
 @RestController
 public class FeedController {
     private final FeedService service;
@@ -30,7 +30,7 @@ public class FeedController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "keyword must not be blank");
         }
         validatePagination(page, size);
-        return service.searchFeeds(null, null, null, keyword, page, size).map(mapper::toResponse);
+        return service.locateFeeds(service.searchFeeds(null, null, null, keyword, page, size).map(mapper::toResponse));
     }
 
     @GetMapping(value = "/api/feeds", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -51,7 +51,8 @@ public class FeedController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "keyword must not be blank");
         }
         validatePagination(page, size);
-        return service.searchFeeds(nationId, regionId, cityId, keyword, page, size).map(mapper::toResponse);
+        return service.locateFeeds(service.searchFeeds(nationId, regionId, cityId, keyword, page, size)
+                .map(mapper::toResponse));
     }
 
     private static void validatePagination(int page, int size) {

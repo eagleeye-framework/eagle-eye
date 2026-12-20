@@ -12,7 +12,8 @@ import lombok.Builder;
  * retains original publisher attribution and provider fields. Classification
  * may be null when undetermined; it does not establish claim verification.
  * This response has no database annotations or configured-source coverage.
- * requestedArea is collection context, not a resolved event location.
+ * requestedArea is collection context. eventLocation is optional, response-only
+ * evidence for a possible event city with approximate registry coordinates.
  */
 @Builder
 public record SourceDefinition(
@@ -22,10 +23,21 @@ public record SourceDefinition(
         SourceChannel channel,
         PublisherClassification publisherClassification,
         AllNewsApiArticle article,
-        RssItem rssItem
+        RssItem rssItem,
+        EventLocation eventLocation
 ) {
+    public SourceDefinition(String id, RequestedArea requestedArea, Instant collectedAt, SourceChannel channel,
+                            PublisherClassification publisherClassification, AllNewsApiArticle article, RssItem rssItem) {
+        this(id, requestedArea, collectedAt, channel, publisherClassification, article, rssItem, null);
+    }
+
     public SourceDefinition(String id, RequestedArea requestedArea, Instant collectedAt, SourceChannel channel,
                             PublisherClassification publisherClassification, AllNewsApiArticle article) {
         this(id, requestedArea, collectedAt, channel, publisherClassification, article, null);
+    }
+
+    public SourceDefinition withEventLocation(EventLocation location) {
+        return new SourceDefinition(id, requestedArea, collectedAt, channel, publisherClassification,
+                article, rssItem, location);
     }
 }

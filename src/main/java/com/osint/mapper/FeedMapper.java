@@ -16,5 +16,6 @@ public interface FeedMapper {
     @Mapping(target = "id", source = "messageId")
     FeedHistoryEntry toHistory(RawReport report);
 
+    @Mapping(target = "eventLocation", ignore = true)
     SourceDefinition toResponse(FeedHistoryEntry entry);
 }
