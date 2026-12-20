@@ -267,7 +267,7 @@ registration-token input over stdin, configurable group and persistent state. --
 confirms container state rather than broker/database readiness. No production deployment,
 provider call or database migration is part of this refactor.
 
-The next implementation task is deliberate message validation, recovery and idempotent storage.
+Further ingestion work includes deliberate message validation, recovery and idempotent storage. The next agreed product phase is recorded below under "Next phase and handoff".
 
 ## Geographic dictionary reader definition
 
@@ -330,3 +330,129 @@ Deployment and startup smoke checks use pinned composite actions from the privat
 `eagleeye-framework/eagle-eye-actions` repository. Their deployment regression tests
 run in that repository. Organization Actions access must permit this repository to
 use the shared actions. The pinned commit is reviewed in the shared actions PR.
+
+## Next phase and handoff
+
+Updated 20 December 2026. This section records the owner's agreed scope so work
+can resume in a new conversation. The items below describe future work unless
+listed in the completed baseline. Read each repository's `AGENTS.md` and inspect
+the working tree before making changes.
+
+### Completed baseline
+
+| Repository | Responsibility and current behavior |
+| --- | --- |
+| [eagle-eye-collector](https://github.com/eagleeye-framework/eagle-eye-collector) | Java/Spring worker collecting raw observations into country Kafka topics. The opt-in Polish RSS registry has 46 feeds after 44 additions, covering all 16 voivodeships and 22 cities with dedicated city feeds. Sources include independent outlets, local newsrooms, regional broadcasters, city editions and official bulletins. |
+| [eagle-eye](https://github.com/eagleeye-framework/eagle-eye) | Mongo history, country feed API, place aliases and location-rule matching. Existing rules help find locality-relevant reports. Resolved event coordinates and related-story groups still need implementation. |
+| [eagle-eye-gateway](https://github.com/eagleeye-framework/eagle-eye-gateway) | Kotlin/Gradle shared `GET /api/news` endpoint. Calls the Poland and Italy services, validates queries, returns country provenance and cursor pagination, and reports unavailable countries with HTTP 503. |
+| [eagle-eye-frontend](https://github.com/eagleeye-framework/eagle-eye-frontend) | Public React/TypeScript/Vite dashboard using MapLibre. Includes a rotating globe, street map, country/region/city selection, feed, coverage details and graph view. Poland currently has 16 voivodeships and 58 city choices. Gateway mode is the default. |
+
+The collector and frontend published `v0.1.0` with curated release notes and
+verified artifacts after collector PR #6 and frontend PR #1 merged. Both merge
+deployment jobs succeeded. Local verification covered collector Maven tests,
+frontend build and adapter tests, browser flows, and XML parsing of the new feeds.
+
+The frontend's Porto demonstration uses explicitly labeled fictional stories,
+coverage groups and coordinates. Live Gateway observations appear in the feed.
+Their event coordinates and related-story groups are currently unresolved.
+
+### Agreed product goal
+
+Selecting an area should give a current picture of local events, political
+developments, reported incidents and active public warnings, with links to the
+original sources. The owner used Ukraine and its war situation as an example of
+this experience. Dedicated Ukraine coverage belongs to a future phase. This
+phase focuses on Poland and starting Italian source integration.
+
+### Current feed, automatic updates and history
+
+- The main feed shows reports from a rolling seven-day window.
+- Newly available reports should appear automatically. Define the update
+  mechanism and expected delivery delay during implementation. Preserve the
+  user's current selection and reading position as updates arrive.
+- Reports older than seven days belong in a dedicated **History** section, with
+  geographic, topic, search and date-range filters. Aging out of the current feed
+  preserves stored history and access to the original source.
+- Agree on the timestamp used for the seven-day cutoff and handling of missing,
+  invalid or future publication dates. Preserve original timestamp strings.
+  Recollecting an old article must not by itself make that article current again.
+- Apply the current/history boundary consistently in the API, Gateway, feed,
+  map and graph, including pagination and transitions as reports age.
+
+### Implementation order
+
+1. **Agree on geographic and graph contracts.** Explain proposed matching and
+   relationship rules to the owner before implementing inference. Reuse place
+   aliases and existing location rules. Agree on fields for location precision,
+   source evidence, publication time and reported incident time. Keep collection
+   context, publisher geography and event location explicit throughout the flow.
+2. **Add live geographic markers.** Resolve sufficiently supported Polish city
+   locations in Eagle Eye, expose them through Gateway, and plot them in the
+   frontend. Label city-center coordinates as approximate. Keep ambiguous
+   locations available in the feed. Start verification with Bielsko-Biała and
+   Chorzów, including inflected names and aliases.
+3. **Expand Polish cities and local sources.** Add Chorzów, explicitly requested
+   by the owner, and further cities with relevant source coverage. Update the
+   frontend hierarchy, map centers and locality queries together. Preserve
+   parent-scoped country, region and city IDs.
+4. **Integrate Italian RSS sources.** Research and verify national and independent
+   outlets, regional newsrooms, municipal updates and civil-protection alerts.
+   Add region/city coverage in the collector and matching frontend choices. Check
+   actual feed responses with the existing parser and preserve source attribution.
+5. **Add politics and warnings.** Support political news, public-safety alerts,
+   weather warnings and transport disruptions relevant to the selected area.
+   Surface source, issue time, affected area, severity and validity period when
+   supplied. Agree on categorization and handling of expired alerts with the owner.
+6. **Implement real story graphs.** Connect related reports from different sources
+   using agreed event, location or topic relationships. Explain each connection
+   in the interface. Clicking a node should show headline, source, timestamp,
+   summary when available and original article link. Synchronize the selected
+   story across feed, map and graph. Preserve the underlying history observations.
+7. **Improve the frontend throughout the phase.** Refine navigation, geographic
+   selection, search, topic filters, loading/empty/error states, mobile layout
+   and keyboard access. Keep the dark slate-blue/lavender dashboard, coral
+   epicenter, light street basemap and visible provider attribution. Markers and
+   connections must follow geographic coordinates during panning and zooming.
+   Respect reduced motion. Include the current-feed and History views described
+   above, with automatic arrival of new reports.
+
+### Verification and delivery
+
+Verify a complete flow through an expanded Polish area, live feed results,
+supported map markers, coverage details, graph selection and global reset.
+Check mobile layout, marker anchoring, aliases, cursor continuation and unavailable
+sources. Verify at least one Italian locality through collection and the UI.
+Check reports just inside and outside the seven-day boundary, automatic arrival
+of a new report, an old report collected again, timestamp edge cases and access
+to older reports through History.
+Document each feature's live-data support and any remaining sample behavior.
+
+Create feature branches, run the checks required by each repository, commit,
+push and open PRs. The owner approves merges. Publish releases after the relevant
+PRs merge, with reviewed notes describing changes and limitations. Collector and
+frontend tag workflows read `docs/releases/<tag>.md` when supplied and otherwise
+generate notes. Continue using the pinned shared `eagle-eye-actions` composites
+and the Contabo deployment conventions.
+
+### Operational context for resuming
+
+- Application services share the external Docker network `backbone`. Internal
+  names include `eagle-eye-pl:8080`, `eagle-eye-it:8080`,
+  `eagle-eye-gateway:8080` and `eagle-eye-frontend:8080`.
+- APISIX runs from host-local `/opt/eagle-eye-infra/compose.yaml`, published on
+  server loopback port 9080. The owner's working local SSH forward uses port 9081.
+  `/api/news` routes to Gateway and the website catch-all routes to the frontend.
+  Host-local infrastructure and populated environment files stay outside Git.
+- Gateway's server configuration is `/etc/eagle-eye-gateway/.env`. The shared
+  deploy action can read it through host Docker when the runner lacks that mount.
+  Collector server files are `/etc/eagle-eye-collector/pl.env` and `it.env`.
+- The frontend's ignored development `.env` uses
+  `EAGLE_EYE_GATEWAY_PROXY_TARGET=http://127.0.0.1:9081` for the working forward.
+  Production browser requests use the same origin and internal service routing.
+- A later smoke check returned results for Bielsko-Biała but HTTP 503 for Gdańsk
+  and Wrocław through Gateway. The cause remains unconfirmed. Verify current
+  behavior before diagnosing it. An earlier failure was traced by the owner to
+  Bruno. These observations refer to separate checks.
+- Gateway has uncommitted diagnostic logging and integration-test changes on
+  `fix/gateway-upstream-diagnostics`. Inspect and preserve that working tree
+  before starting new Gateway edits.
