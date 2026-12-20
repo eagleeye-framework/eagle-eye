@@ -382,15 +382,16 @@ phase focuses on Poland and starting Italian source integration.
 
 ### Current feed, automatic updates and history
 
-- The main feed shows reports from a rolling seven-day window.
+- The main feed shows reports from a rolling seven-day publication window.
 - Newly available reports should appear automatically. Define the update
   mechanism and expected delivery delay during implementation. Preserve the
   user's current selection and reading position as updates arrive.
 - Reports older than seven days belong in a dedicated **History** section, with
   geographic, topic, search and date-range filters. Aging out of the current feed
   preserves stored history and access to the original source.
-- Agree on the timestamp used for the seven-day cutoff and handling of missing,
-  invalid or future publication dates. Preserve original timestamp strings.
+- Use RSS `pubDate` or provider `article.publishedAt`, never `collectedAt`, for
+  the rolling seven-day cutoff. Exclude missing, invalid, timezone-free and future
+  publication dates. Preserve original timestamp strings.
   Recollecting an old article must not by itself make that article current again.
 - Apply the current/history boundary consistently in the API, Gateway, feed,
   map and graph, including pagination and transitions as reports age.
@@ -438,7 +439,7 @@ Verify a complete flow through an expanded Polish area, live feed results,
 supported map markers, coverage details, graph selection and global reset.
 Check mobile layout, marker anchoring, aliases, cursor continuation and unavailable
 sources. Verify at least one Italian locality through collection and the UI.
-Check reports just inside and outside the seven-day boundary, automatic arrival
+Check reports just inside and outside the seven-day publication boundary, automatic arrival
 of a new report, an old report collected again, timestamp edge cases and access
 to older reports through History.
 Document each feature's live-data support and any remaining sample behavior.
@@ -472,3 +473,30 @@ and the Contabo deployment conventions.
 - Gateway has uncommitted diagnostic logging and integration-test changes on
   `fix/gateway-upstream-diagnostics`. Inspect and preserve that working tree
   before starting new Gateway edits.
+
+### Publication-time filtering
+
+Current-feed searches use RSS `rssItem.pubDate` or provider `article.publishedAt`.
+Supported inputs are RFC 1123 RSS dates, ISO offset timestamps and the provider's
+`yyyy-MM-dd HH:mm:ss+HH:mm` form. No JVM timezone or collection-time fallback is used.
+The window is inclusive from seven days ago through request time; unknown or future
+publication dates are excluded. History records and original timestamps remain intact.
+
+Mongo applies area/text predicates and the existing `collectedAt`, `id` descending
+sort. Publication strings are parsed in the reactive stream **before** page offset
+and limit, so old recollected reports do not consume page slots. This can scan many
+observations as history grows; an indexed normalized publication field would require
+a separately agreed storage change. Gateway inherits the country API filter. The
+frontend independently expires visible stories every minute. History browsing remains
+planned; this change adds no deletion or migration.
+
+### Official-source research handoff (20 December 2026)
+
+The collector's `feat/official-government-sources` branch adds verified first-party
+UOKiK and IMGW feeds for Poland, plus an opt-in Italian registry for Governo Italiano
+and four Protezione Civile feeds. Its `docs/research/official-government-sources.md`
+records actual parser checks, sizes and timestamp formats. Primary KPRM decisions,
+Sejm proceedings/API and RCB warnings are identified for deliberate adapters where
+usable first-party RSS was not verified. These are source observations, not an
+automatic political assessment or an active-warning inference engine. Italy requires
+an operator to select its registry; existing server files are unchanged.

@@ -50,19 +50,20 @@ class FeedHistoryRepositoryIntegrationTest {
         var now = Instant.now().truncatedTo(ChronoUnit.MILLIS).minusSeconds(7200);
         var records = new ArrayList<FeedHistoryEntry>();
         for (String field : List.of("title", "description", "content")) {
-            var article = mapper.convertValue(java.util.Map.of(field, "prefix " + keyword.toUpperCase(java.util.Locale.ROOT)),
+            var article = mapper.convertValue(java.util.Map.of(field, "prefix " + keyword.toUpperCase(java.util.Locale.ROOT),
+                            "publishedAt", now.toString()),
                     AllNewsApiArticle.class);
             records.add(FeedHistoryEntry.builder().id(field + suffix).collectedAt(now)
                     .channel(SourceChannel.API).article(article).build());
         }
         records.add(FeedHistoryEntry.builder().id("rss-title-" + suffix).collectedAt(now)
-                .channel(SourceChannel.RSS).rssItem(new RssItem(keyword, null, null, null, null)).build());
+                .channel(SourceChannel.RSS).rssItem(new RssItem(keyword, null, null, now.toString(), null)).build());
         records.add(FeedHistoryEntry.builder().id("rss-text-" + suffix).collectedAt(now)
-                .channel(SourceChannel.RSS).rssItem(new RssItem(null, null, keyword, null, null)).build());
+                .channel(SourceChannel.RSS).rssItem(new RssItem(null, null, keyword, now.toString(), null)).build());
         records.add(FeedHistoryEntry.builder().id("nonmatch-" + suffix).collectedAt(now)
-                .channel(SourceChannel.RSS).rssItem(new RssItem(suffix + "other", keyword, null, null, null)).build());
-        records.add(FeedHistoryEntry.builder().id("expired-" + suffix).collectedAt(now.minus(Duration.ofDays(2)))
-                .channel(SourceChannel.RSS).rssItem(new RssItem(keyword, null, null, null, null)).build());
+                .channel(SourceChannel.RSS).rssItem(new RssItem(suffix + "other", keyword, null, now.toString(), null)).build());
+        records.add(FeedHistoryEntry.builder().id("expired-" + suffix).collectedAt(now)
+                .channel(SourceChannel.RSS).rssItem(new RssItem(keyword, null, null, now.minus(Duration.ofDays(9)).toString(), null)).build());
         var expected = records.subList(0, 5).stream().map(FeedHistoryEntry::id)
                 .sorted(java.util.Comparator.reverseOrder()).toList();
         try {
@@ -146,6 +147,7 @@ class FeedHistoryRepositoryIntegrationTest {
         var input = (ObjectNode) response.get("article").deepCopy();
         String url = "https://example.test/history/" + UUID.randomUUID();
         input.put("url", url);
+        input.put("publishedAt", Instant.now().minusSeconds(7200).toString());
         input.put("futureProviderField", "retained");
         String city = "test-city-" + UUID.randomUUID();
         var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", city);
@@ -219,13 +221,14 @@ class FeedHistoryRepositoryIntegrationTest {
         var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", "pages-" + suffix);
         var earlier = Instant.now().truncatedTo(ChronoUnit.MILLIS).minusSeconds(7200);
         var later = earlier.plusSeconds(3600);
+        var article = mapper.convertValue(java.util.Map.of("publishedAt", earlier.toString()), AllNewsApiArticle.class);
         var records = List.of(
-                new FeedHistoryEntry("older-" + suffix, area, earlier, SourceChannel.API, null, null),
-                new FeedHistoryEntry("page-a-" + suffix, area, later, SourceChannel.API, null, null),
-                new FeedHistoryEntry("page-b-" + suffix, area, later, SourceChannel.API, null, null),
+                new FeedHistoryEntry("older-" + suffix, area, earlier, SourceChannel.API, null, article),
+                new FeedHistoryEntry("page-a-" + suffix, area, later, SourceChannel.API, null, article),
+                new FeedHistoryEntry("page-b-" + suffix, area, later, SourceChannel.API, null, article),
                 new FeedHistoryEntry("foreign-" + suffix,
                         new RequestedArea(GeographicScope.CITY, "cz", area.regionId(), area.cityId()),
-                        later.plusSeconds(3600), SourceChannel.API, null, null));
+                        later.plusSeconds(3600), SourceChannel.API, null, article));
         var ids = records.stream().map(FeedHistoryEntry::id).toList();
         try {
             repository.saveAll(records).then().block(TIMEOUT);
