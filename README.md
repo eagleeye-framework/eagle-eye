@@ -517,12 +517,33 @@ rules file (760 in the Polish file), fetched from imported places once per page.
 Aliases are normalized once per page; no full-country locality cache or external
 geocoder is introduced. Missing rules, imports or valid coordinates leave locations
 empty. Candidate coverage is incomplete, so a marker is possible city-level evidence,
-not proof of a unique incident location. Italy stays unresolved until matching rules
-and places are configured. Neither collection context nor publisher location is used
-as event evidence. Source history, Kafka contracts and publication filtering stay intact.
+not proof of a unique incident location. Italian rules and aliases are available
+separately; Italy needs its own matching rules file and imported places configured
+before it can emit city locations. Neither collection context nor publisher location
+is used as event evidence. Source history, Kafka contracts and publication filtering stay intact.
 
 Gateway forwards the field unchanged. Frontend markers remain geographically anchored,
 respect reduced motion, show approximate city labels and evidence, and focus the map
 without rewriting search filters. Same-city reports share a city point; clustering and
 independent related-coverage locations remain future work. See
 [the location contract](docs/contracts/feed-event-location.md).
+
+### Italian location coverage
+
+The owner requested Italian rule matching alongside the free Italy source expansion.
+`docs/research/italy-event-location-rules.json` adds 15 ordered Italian rules and
+1,294 sourced name forms for 159 locality IDs across all 20 first-level Italian
+administrative groups. The existing matcher handles them with locale `it`; no new
+recognition engine or geocoder is added. Negation/cancellation, institutional mentions,
+origins and destinations stay separate from possible event venues. The approved
+description-first, title-fallback and ambiguity policy remains in effect.
+
+Names include Roma/Rome, Milano/Milan, Firenze/Florence, Bolzano/Bozen, Forlì/Forli
+and apostrophe forms for L'Aquila. `Reggio` deliberately remains ambiguous between
+Emilia and Calabria. Candidate districts and non-administrative quarters were excluded.
+See [provenance and setup](docs/research/italian-location-rules.md). Deploy the rule
+file, configure the Italy instance and import IT.txt explicitly. The read-only GeoNames
+directory bind preserves the existing PL.txt path while allowing IT.txt. No host files
+or populated environment files were edited here. The collector's companion branch
+`feat/italian-source-expansion` contains the 31 free feeds and CAP bulletin research;
+Civil Protection alert-zone identifiers remain distinct from GeoNames city IDs.
