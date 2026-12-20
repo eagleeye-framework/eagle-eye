@@ -2,6 +2,11 @@ package com.osint.service;
 
 import java.text.Normalizer;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -11,6 +16,8 @@ import com.osint.db.model.Place;
 import com.osint.db.model.PlaceType;
 import com.osint.db.repository.PlaceRepository;
 import com.osint.geography.LocationRules;
+import com.osint.model.PlaceLookupResult;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,6 +30,68 @@ public class PlaceService {
 
     public PlaceService(PlaceRepository repository) {
         this.repository = repository;
+    }
+
+    /** Resolves imported names of any supported place type without inventing event geography. */
+    public PlaceLookupResult lookup(String country, String keyword, PlaceType type, String region, LocationRules rules) {
+        var countryCode = country.toUpperCase(Locale.ROOT);
+        var pattern = namePattern(Normalizer.normalize(keyword.strip(), Normalizer.Form.NFC));
+        var parents = new HashMap<String, Optional<Place>>();
+        String regionId = null;
+        if (region != null) {
+            try (var regions = repository.streamForLookup(countryCode, PlaceType.REGION,
+                    namePattern(Normalizer.normalize(region.strip(), Normalizer.Form.NFC)), Sort.by("geoId"))) {
+                var candidates = regions.limit(2).toList();
+                if (candidates.size() != 1) {
+                    throw new IllegalArgumentException("Region could not be resolved uniquely; refine the region");
+                }
+                regionId = candidates.getFirst().geoId();
+            }
+        }
+        var configured = new ArrayList<Place>();
+        if (type == PlaceType.LOCALITY && rules != null && country.equalsIgnoreCase(rules.countryCode())) {
+            var compiled = Pattern.compile(pattern, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+            var ids = rules.localityAliases().entrySet().stream()
+                    .filter(entry -> Stream.concat(entry.getValue().keywords().stream(), entry.getValue().mentions().stream())
+                            .anyMatch(alias -> compiled.matcher(alias).matches()))
+                    .map(Map.Entry::getKey).toList();
+            if (!ids.isEmpty()) repository.findAllById(ids).forEach(configured::add);
+        }
+        var scope = regionId;
+        var seen = new HashSet<String>();
+        List<Place> matches;
+        try (var direct = repository.streamForLookup(countryCode, type, pattern, Sort.by("name", "geoId"))) {
+            matches = Stream.concat(direct, configured.stream())
+                    .filter(place -> country.equalsIgnoreCase(place.countryCode()) && place.placeType() == type)
+                    .filter(place -> place.geoId() != null && !place.geoId().isBlank())
+                    .filter(place -> scope == null || ancestors(place, parents).stream()
+                            .anyMatch(parent -> scope.equals(parent.geoId())))
+                    .filter(place -> seen.add(place.geoId())).limit(21).toList();
+        }
+        return new PlaceLookupResult(matches.stream().limit(20).map(place -> {
+            var coordinates = place.latitude() != null && place.longitude() != null
+                    && Double.isFinite(place.latitude()) && Double.isFinite(place.longitude())
+                    && Math.abs(place.latitude()) <= 90 && Math.abs(place.longitude()) <= 180;
+            var context = ancestors(place, parents).stream()
+                    .filter(parent -> parent.placeType() != PlaceType.COUNTRY)
+                    .map(Place::name).filter(java.util.Objects::nonNull).distinct().toList();
+            return new PlaceLookupResult.Match(place.geoId(), place.name(), country.toLowerCase(Locale.ROOT), type,
+                    coordinates ? place.latitude() : null, coordinates ? place.longitude() : null, context);
+        }).toList(), matches.size() > 20);
+    }
+
+    private List<Place> ancestors(Place place, Map<String, Optional<Place>> cache) {
+        var result = new ArrayList<Place>();
+        var visited = new HashSet<String>();
+        visited.add(place.geoId());
+        var parentId = place.parentGeoId();
+        while (parentId != null && visited.add(parentId) && result.size() < 8) {
+            var parent = cache.computeIfAbsent(parentId, repository::findById).orElse(null);
+            if (parent == null || !place.countryCode().equalsIgnoreCase(parent.countryCode())) break;
+            result.add(parent);
+            parentId = parent.parentGeoId();
+        }
+        return result;
     }
 
     /** Bounded candidate set; no full-country locality or alias index is loaded. */
