@@ -3,12 +3,15 @@ package com.osint.unit;
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.repository.FeedHistorySearchImpl;
 import java.lang.reflect.Proxy;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import org.bson.Document;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.ReactiveMongoOperations;
 import org.springframework.data.mongodb.core.query.Query;
@@ -47,10 +50,27 @@ class FeedHistorySearchTest {
         var captured = new AtomicReference<Query>();
         var repository = repository(captured);
         repository.search("pl", "slaskie", null, null, page()).blockLast();
-        assertEquals(new Document("requestedArea.nationId", "pl")
-                .append("requestedArea.regionId", "slaskie"), captured.get().getQueryObject());
+        var regionFilter = captured.get().getQueryObject();
+        assertEquals(java.util.Set.of("requestedArea.nationId", "requestedArea.regionId", "collectedAt"),
+                regionFilter.keySet());
+        assertEquals("pl", regionFilter.getString("requestedArea.nationId"));
+        assertEquals("slaskie", regionFilter.getString("requestedArea.regionId"));
         repository.search(null, null, null, "fire", page()).blockLast();
-        assertEquals(java.util.Set.of("$or"), captured.get().getQueryObject().keySet());
+        assertEquals(java.util.Set.of("$or", "collectedAt"), captured.get().getQueryObject().keySet());
+    }
+
+    @Test
+    void searchAlwaysRestrictsCollectionTimeToTheLastDay() {
+        var captured = new AtomicReference<Query>();
+        var repository = repository(captured);
+        var earliestCutoff = Instant.now().minus(1, ChronoUnit.DAYS);
+        repository.search(null, null, null, null, Pageable.unpaged()).blockLast();
+        var latestCutoff = Instant.now().minus(1, ChronoUnit.DAYS);
+        var filter = captured.get().getQueryObject();
+        assertEquals(java.util.Set.of("collectedAt"), filter.keySet());
+        var cutoff = (Instant) filter.get("collectedAt", Document.class).get("$gte");
+        assertFalse(cutoff.isBefore(earliestCutoff));
+        assertFalse(cutoff.isAfter(latestCutoff));
     }
 
     private PageRequest page() {

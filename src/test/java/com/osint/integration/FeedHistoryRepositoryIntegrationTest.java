@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -46,7 +47,7 @@ class FeedHistoryRepositoryIntegrationTest {
     void keywordSearchMatchesBothPayloadsLiterallyAndPagesResults() {
         String suffix = UUID.randomUUID().toString();
         String keyword = suffix + ".*";
-        var now = Instant.parse("2026-12-14T10:00:00Z");
+        var now = Instant.now().truncatedTo(ChronoUnit.MILLIS).minusSeconds(7200);
         var records = new ArrayList<FeedHistoryEntry>();
         for (String field : List.of("title", "description", "content")) {
             var article = mapper.convertValue(java.util.Map.of(field, "prefix " + keyword.toUpperCase(java.util.Locale.ROOT)),
@@ -60,6 +61,8 @@ class FeedHistoryRepositoryIntegrationTest {
                 .channel(SourceChannel.RSS).rssItem(new RssItem(null, null, keyword, null, null)).build());
         records.add(FeedHistoryEntry.builder().id("nonmatch-" + suffix).collectedAt(now)
                 .channel(SourceChannel.RSS).rssItem(new RssItem(suffix + "other", keyword, null, null, null)).build());
+        records.add(FeedHistoryEntry.builder().id("expired-" + suffix).collectedAt(now.minus(Duration.ofDays(2)))
+                .channel(SourceChannel.RSS).rssItem(new RssItem(keyword, null, null, null, null)).build());
         var expected = records.subList(0, 5).stream().map(FeedHistoryEntry::id)
                 .sorted(java.util.Comparator.reverseOrder()).toList();
         try {
@@ -74,6 +77,7 @@ class FeedHistoryRepositoryIntegrationTest {
                 found.addAll(result.stream().map(FeedHistoryEntry::id).toList());
             }
             assertEquals(expected, found);
+            assertNotNull(repository.findById("expired-" + suffix).block(TIMEOUT));
         } finally {
             repository.deleteAllById(records.stream().map(FeedHistoryEntry::id).toList()).block(TIMEOUT);
         }
@@ -146,7 +150,7 @@ class FeedHistoryRepositoryIntegrationTest {
         String city = "test-city-" + UUID.randomUUID();
         var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", city);
         var article = mapper.treeToValue(input, AllNewsApiArticle.class);
-        var earlier = Instant.parse("2026-12-12T10:00:00Z");
+        var earlier = Instant.now().truncatedTo(ChronoUnit.MILLIS).minusSeconds(7200);
         var later = earlier.plusSeconds(3600);
         List<String> insertedIds = new ArrayList<>();
         try {
@@ -213,7 +217,7 @@ class FeedHistoryRepositoryIntegrationTest {
     void cityPagesAreBoundedNewestFirstWithStableTies() throws Exception {
         String suffix = UUID.randomUUID().toString();
         var area = new RequestedArea(GeographicScope.CITY, "pl", "slaskie", "pages-" + suffix);
-        var earlier = Instant.parse("2026-12-12T10:00:00Z");
+        var earlier = Instant.now().truncatedTo(ChronoUnit.MILLIS).minusSeconds(7200);
         var later = earlier.plusSeconds(3600);
         var records = List.of(
                 new FeedHistoryEntry("older-" + suffix, area, earlier, SourceChannel.API, null, null),
