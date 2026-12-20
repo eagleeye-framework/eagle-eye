@@ -241,7 +241,7 @@ public class FeedService {
         }
     }
 
-    /** Returns feeds with event-location or local-news relevance to candidate places. */
+    /** Returns feeds mentioning a candidate place, independently of event-marker classification. */
     private List<FeedHistoryEntry> matchFeeds(List<FeedHistoryEntry> feeds, List<Place> places, LocationRules rules) {
         return feeds.stream().filter(feed -> matchesFeed(feed, places, rules)).toList();
     }
@@ -257,9 +257,16 @@ public class FeedService {
     }
 
     private boolean matchesLocation(String title, String description, List<Place> places, LocationRules rules) {
-        return places.stream().map(place -> matchContent(title, description, place, rules))
-                .anyMatch(result -> result == LocationRules.Result.POSSIBLE_EVENT_LOCATION
-                        || result == LocationRules.Result.LOCAL_NEWS);
+        var matching = rules.matching();
+        var texts = Stream.of(title, description).filter(Objects::nonNull)
+                .map(text -> normalizeText(text, matching.normalization())).toList();
+        return places.stream().anyMatch(place -> {
+            var names = extractNameAndAliases(place, rules);
+            if (names.isEmpty()) return false;
+            var expression = normalizeText(buildRulesPattern(names, rules), matching.normalization());
+            var pattern = Pattern.compile(expression, patternFlags(matching.javaPatternFlags()));
+            return texts.stream().anyMatch(text -> pattern.matcher(text).find());
+        });
     }
 
     private LocationRules.Result matchContent(String title, String description, Place place, LocationRules rules) {

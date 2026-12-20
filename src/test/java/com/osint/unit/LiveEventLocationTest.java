@@ -72,6 +72,14 @@ class LiveEventLocationTest {
     }
 
     @Test
+    void bytomProsthesisHeadlineDoesNotCreateAMarkerWithoutEventEvidence() {
+        var bytom = Place.builder().geoId("3101950").name("Bytom").countryCode("PL")
+                .placeType(PlaceType.LOCALITY).latitude(50.348).longitude(18.9328).build();
+        assertNull(locate(report("Nowoczesna proteza nadgarstka po raz pierwszy w Bytomiu",
+                "Ortopedzi wykonali pierwszy zabieg wszczepienia protezy nadgarstka."), bytom).eventLocation());
+    }
+
+    @Test
     void missingImportsInvalidCoordinatesAndMissingRulesLeaveReportsUnresolved() {
         var feed = report("Wybuchł pożar w Katowicach.", null);
         assertNull(locate(feed).eventLocation());
