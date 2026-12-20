@@ -4,7 +4,10 @@ import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.repository.FeedHistorySearchImpl;
 import java.lang.reflect.Proxy;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.time.Duration;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import com.osint.model.RssItem;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
@@ -40,8 +43,8 @@ class FeedHistorySearchTest {
             assertFalse(pattern.matcher("anything Ż").find());
             assertTrue((pattern.flags() & Pattern.CASE_INSENSITIVE) != 0);
         }
-        assertEquals(10, query.getSkip());
-        assertEquals(5, query.getLimit());
+        assertEquals(0, query.getSkip());
+        assertEquals(0, query.getLimit());
         assertEquals(new Document("collectedAt", -1).append("id", -1), query.getSortObject());
     }
 
@@ -51,26 +54,52 @@ class FeedHistorySearchTest {
         var repository = repository(captured);
         repository.search("pl", "slaskie", null, null, page()).blockLast();
         var regionFilter = captured.get().getQueryObject();
-        assertEquals(java.util.Set.of("requestedArea.nationId", "requestedArea.regionId", "collectedAt"),
+        assertEquals(java.util.Set.of("requestedArea.nationId", "requestedArea.regionId"),
                 regionFilter.keySet());
         assertEquals("pl", regionFilter.getString("requestedArea.nationId"));
         assertEquals("slaskie", regionFilter.getString("requestedArea.regionId"));
         repository.search(null, null, null, "fire", page()).blockLast();
-        assertEquals(java.util.Set.of("$or", "collectedAt"), captured.get().getQueryObject().keySet());
+        assertEquals(java.util.Set.of("$or"), captured.get().getQueryObject().keySet());
     }
 
     @Test
-    void searchAlwaysRestrictsCollectionTimeToTheLastDay() {
+    void filtersPublicationBeforePagingAndIgnoresCollectionAge() {
+        var now = Instant.now();
+        var recent = now.minus(Duration.ofHours(2)).toString();
+        var old = now.minus(Duration.ofDays(9)).toString();
+        var future = now.plus(Duration.ofDays(1)).toString();
+        var rows = List.of(rss("old-recollected", old, now), rss("first", recent, now),
+                rss("missing", null, now), rss("invalid", "bad date", now),
+                rss("future", future, now), rss("second", recent, now.minus(Duration.ofDays(9))),
+                rss("third", recent, now));
         var captured = new AtomicReference<Query>();
-        var repository = repository(captured);
-        var earliestCutoff = Instant.now().minus(1, ChronoUnit.DAYS);
-        repository.search(null, null, null, null, Pageable.unpaged()).blockLast();
-        var latestCutoff = Instant.now().minus(1, ChronoUnit.DAYS);
-        var filter = captured.get().getQueryObject();
-        assertEquals(java.util.Set.of("collectedAt"), filter.keySet());
-        var cutoff = (Instant) filter.get("collectedAt", Document.class).get("$gte");
-        assertFalse(cutoff.isBefore(earliestCutoff));
-        assertFalse(cutoff.isAfter(latestCutoff));
+        var repository = repository(captured, Flux.fromIterable(rows));
+        var result = repository.search(null, null, null, null,
+                PageRequest.of(1, 1, page().getSort())).map(FeedHistoryEntry::id).collectList().block();
+        assertEquals(List.of("second"), result);
+        assertTrue(captured.get().getQueryObject().isEmpty());
+    }
+
+    @Test
+    void acceptsRssAndProviderOffsetDatesButRejectsUnspecifiedTimezone() {
+        var now = Instant.now();
+        var recent = now.minus(Duration.ofHours(2)).atOffset(ZoneOffset.ofHours(1));
+        var rssDate = DateTimeFormatter.RFC_1123_DATE_TIME.format(recent);
+        var providerDate = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ssXXX").format(recent);
+        var article = tools.jackson.databind.json.JsonMapper.builder().build().convertValue(
+                java.util.Map.of("publishedAt", providerDate), com.osint.model.AllNewsApiArticle.class);
+        var rows = List.of(rss("rss", rssDate, now),
+                FeedHistoryEntry.builder().id("api").article(article).build(),
+                rss("within-week", now.minus(Duration.ofDays(3)).toString(), now),
+                rss("no-timezone", providerDate.substring(0, 19), now));
+        var result = repository(new AtomicReference<>(), Flux.fromIterable(rows))
+                .search(null, null, null, null, Pageable.unpaged()).map(FeedHistoryEntry::id).collectList().block();
+        assertEquals(List.of("rss", "api", "within-week"), result);
+    }
+
+    private FeedHistoryEntry rss(String id, String pubDate, Instant collectedAt) {
+        return FeedHistoryEntry.builder().id(id).collectedAt(collectedAt)
+                .rssItem(new RssItem(id, null, null, pubDate, null)).build();
     }
 
     private PageRequest page() {
@@ -78,12 +107,16 @@ class FeedHistorySearchTest {
     }
 
     private FeedHistorySearchImpl repository(AtomicReference<Query> captured) {
+        return repository(captured, Flux.empty());
+    }
+
+    private FeedHistorySearchImpl repository(AtomicReference<Query> captured, Flux<FeedHistoryEntry> rows) {
         var operations = (ReactiveMongoOperations) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{ReactiveMongoOperations.class}, (proxy, method, args) -> {
                     assertEquals("find", method.getName());
                     assertEquals(FeedHistoryEntry.class, args[1]);
                     captured.set((Query) args[0]);
-                    return Flux.empty();
+                    return rows;
                 });
         return new FeedHistorySearchImpl(operations);
     }
