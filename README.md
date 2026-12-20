@@ -277,6 +277,9 @@ advances to `v0.1.1`. Push an explicit stable `vMAJOR.MINOR.PATCH` tag to choose
 a different version. Publication runs are serialized and existing releases are
 preserved when a job is rerun.
 
+Version selection, verified artifact download and publication use the pinned
+`eagle-eye-actions/release` action shared by Eagle Eye, Collector, Gateway and Frontend.
+
 Write reviewed release notes in `docs/releases/<tag>.md` before merging. If the
 version has no notes file, GitHub generates notes from merged PRs using the
 categories in `.github/release.yml`. The release version identifies the verified
