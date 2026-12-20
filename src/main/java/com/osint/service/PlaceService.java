@@ -25,6 +25,15 @@ public class PlaceService {
         this.repository = repository;
     }
 
+    /** Bounded candidate set; no full-country locality or alias index is loaded. */
+    List<Place> markerCandidates(LocationRules rules) {
+        if (rules.localityAliases().isEmpty()) return List.of();
+        return repository.findAllById(rules.localityAliases().keySet()).stream()
+                .filter(place -> place.placeType() == PlaceType.LOCALITY)
+                .filter(place -> rules.countryCode().equalsIgnoreCase(place.countryCode()))
+                .toList();
+    }
+
     /** Prefers exact names and aliases, then tries common Polish spelling variants. */
     public List<Place> search(String keyword) {
         if (keyword == null || keyword.isBlank()) {

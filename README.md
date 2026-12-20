@@ -359,7 +359,7 @@ the working tree before making changes.
 | Repository | Responsibility and current behavior |
 | --- | --- |
 | [eagle-eye-collector](https://github.com/eagleeye-framework/eagle-eye-collector) | Java/Spring worker collecting raw observations into country Kafka topics. The opt-in Polish RSS registry has 46 feeds after 44 additions, covering all 16 voivodeships and 22 cities with dedicated city feeds. Sources include independent outlets, local newsrooms, regional broadcasters, city editions and official bulletins. |
-| [eagle-eye](https://github.com/eagleeye-framework/eagle-eye) | Mongo history, country feed API, place aliases and location-rule matching. Existing rules help find locality-relevant reports. Resolved event coordinates and related-story groups still need implementation. |
+| [eagle-eye](https://github.com/eagleeye-framework/eagle-eye) | Mongo history, country feed API, place aliases and location-rule matching. Existing rules find locality-relevant reports and can expose one possible event city with approximate GeoNames coordinates and evidence. Real related-story groups remain pending. |
 | [eagle-eye-gateway](https://github.com/eagleeye-framework/eagle-eye-gateway) | Kotlin/Gradle shared `GET /api/news` endpoint. Calls the Poland and Italy services, validates queries, returns country provenance and cursor pagination, and reports unavailable countries with HTTP 503. |
 | [eagle-eye-frontend](https://github.com/eagleeye-framework/eagle-eye-frontend) | Public React/TypeScript/Vite dashboard using MapLibre. Includes a rotating globe, street map, country/region/city selection, feed, coverage details and graph view. Poland currently has 16 voivodeships and 58 city choices. Gateway mode is the default. |
 
@@ -370,7 +370,8 @@ frontend build and adapter tests, browser flows, and XML parsing of the new feed
 
 The frontend's Porto demonstration uses explicitly labeled fictional stories,
 coverage groups and coordinates. Live Gateway observations appear in the feed.
-Their event coordinates and related-story groups are currently unresolved.
+Supported single-city reports receive approximate live markers; ambiguous reports
+remain in the feed. Real related-story groups are still unresolved.
 
 ### Agreed product goal
 
@@ -500,3 +501,28 @@ Sejm proceedings/API and RCB warnings are identified for deliberate adapters whe
 usable first-party RSS was not verified. These are source observations, not an
 automatic political assessment or an active-warning inference engine. Italy requires
 an operator to select its registry; existing server files are unchanged.
+
+### Live geographic markers
+
+`GET /api/feeds` and `/api/feeds/search` add nullable response-only `eventLocation`
+with GeoNames place ID, name/country, latitude/longitude, `CITY_CENTER` precision
+and evidence (`TITLE`/`DESCRIPTION`, rule ID and normalized text excerpt). The
+approved policy uses existing `POSSIBLE_EVENT_LOCATION` rules only. Description
+matches take priority across candidate cities; the title is a fallback. More than
+one preferred candidate leaves a report unresolved, including when a second city
+has no coordinates. `LOCAL_NEWS`, plain mentions and negations do not create markers.
+
+The initial candidate set is bounded to locality IDs configured in the selected
+rules file (760 in the Polish file), fetched from imported places once per page.
+Aliases are normalized once per page; no full-country locality cache or external
+geocoder is introduced. Missing rules, imports or valid coordinates leave locations
+empty. Candidate coverage is incomplete, so a marker is possible city-level evidence,
+not proof of a unique incident location. Italy stays unresolved until matching rules
+and places are configured. Neither collection context nor publisher location is used
+as event evidence. Source history, Kafka contracts and publication filtering stay intact.
+
+Gateway forwards the field unchanged. Frontend markers remain geographically anchored,
+respect reduced motion, show approximate city labels and evidence, and focus the map
+without rewriting search filters. Same-city reports share a city point; clustering and
+independent related-coverage locations remain future work. See
+[the location contract](docs/contracts/feed-event-location.md).
