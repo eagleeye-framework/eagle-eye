@@ -269,6 +269,19 @@ provider call or database migration is part of this refactor.
 
 Further ingestion work includes deliberate message validation, recovery and idempotent storage. The next agreed product phase is recorded below under "Next phase and handoff".
 
+### Automatic releases
+
+Updates to `main` trigger the release workflow, which verifies that commit and
+publishes its executable JAR under the next patch tag. For example, `v0.1.0`
+advances to `v0.1.1`. Push an explicit stable `vMAJOR.MINOR.PATCH` tag to choose
+a different version. Publication runs are serialized and existing releases are
+preserved when a job is rerun.
+
+Write reviewed release notes in `docs/releases/<tag>.md` before merging. If the
+version has no notes file, GitHub generates notes from merged PRs using the
+categories in `.github/release.yml`. The release version identifies the verified
+commit; the attached JAR retains the filename produced by that commit's Maven build.
+
 ## Geographic dictionary reader definition
 
 Apache Commons CSV 1.14.1 is pinned for reading the GeoNames tab-separated file.
