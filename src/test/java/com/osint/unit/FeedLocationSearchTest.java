@@ -28,7 +28,7 @@ class FeedLocationSearchTest {
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     @Test
-    void prioritizesDescriptionFallsBackToTitleAndFiltersBeforePaging() {
+    void includesTitleDescriptionAndNegatedMentionsAndFiltersBeforePaging() {
         var titleAfterOrigin = article("title-after-origin", "W Katowicach doszło do pożaru.",
                 "Strażacy z Katowic przyjechali na miejsce.");
         var negated = article("negated", "W Katowicach doszło do pożaru.",
@@ -39,11 +39,12 @@ class FeedLocationSearchTest {
         var rss = FeedHistoryEntry.builder().id("rss")
                 .rssItem(new RssItem("Komunikat", null, "W Katowicach doszło do pożaru.", null, null)).build();
         var noEvidence = article("mention", "Katowice w wiadomościach.", "Komunikat służb.");
-        var service = service(List.of(titleAfterOrigin, negated, titleOnly, descriptionFirst, rss, noEvidence));
-        assertEquals(List.of("title-after-origin", "title", "description", "rss"),
+        var unrelated = article("unrelated", "Komunikat służb.", null);
+        var service = service(List.of(unrelated, titleAfterOrigin, negated, titleOnly, descriptionFirst, rss, noEvidence));
+        assertEquals(List.of("title-after-origin", "negated", "title", "description", "rss", "mention"),
                 service.searchFeeds(null, null, null, "Katowice", 0, 20)
                         .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
-        assertEquals(List.of("title"),
+        assertEquals(List.of("negated"),
                 service.searchFeeds(null, null, null, "Katowice", 1, 1)
                         .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
     }
@@ -64,7 +65,7 @@ class FeedLocationSearchTest {
         var otherPlace = Place.builder().geoId("other").name("Bielsko").placeType(PlaceType.LOCALITY).build();
         var service = service(List.of(training, cancelled, origin), place, otherPlace);
         for (String keyword : List.of("Bielsko-Biała", "Bielsko", "Bielsku-Białej")) {
-            assertEquals(List.of("training"), service.searchFeeds("pl", null, null, keyword, 0, 20)
+            assertEquals(List.of("training", "cancelled", "origin"), service.searchFeeds("pl", null, null, keyword, 0, 20)
                     .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)), keyword);
         }
 
@@ -95,7 +96,7 @@ class FeedLocationSearchTest {
     }
 
     @Test
-    void matchesRealTrainingAndConcertVenuesWithoutPromotingTheParticipatingPoliceUnitsCity() {
+    void findsRealTrainingAndConcertReportsByTheirVenuesOrMentionedPoliceHeadquarters() {
         var training = FeedHistoryEntry.builder().id("c3c9f273-6d96-4aa4-a761-8fe43320ef31")
                 .rssItem(new RssItem("Wiedza i współpraca w walce z handlem ludźmi", null,
                         "Wczoraj w Komendzie Miejskiej Policji w Sosnowcu odbyło się szkolenie "
@@ -121,8 +122,9 @@ class FeedLocationSearchTest {
         assertEquals(List.of(concert.id()), service(reports, jastrzebie)
                 .searchFeeds("pl", null, null, "jastrzebie zdroj", 0, 20)
                 .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
-        assertTrue(service(reports).searchFeeds("pl", null, null, "Katowice", 0, 20)
-                .collectList().block(Duration.ofSeconds(5)).isEmpty());
+        assertEquals(List.of(training.id(), concert.id()),
+                service(reports).searchFeeds("pl", null, null, "Katowice", 0, 20)
+                        .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
     }
 
     @Test
@@ -149,9 +151,32 @@ class FeedLocationSearchTest {
         var found = service(reports).searchFeeds("pl", null, null, "Katowice", 0, 20)
                 .collectList().block(Duration.ofSeconds(5));
         assertNotNull(found);
-        assertEquals(List.of("transport", "hospital", "campus", "assault", "crossing"),
+        assertEquals(List.of("transport", "hospital", "campus", "assault", "crossing", "organization"),
                 found.stream().map(FeedHistoryEntry::id).toList());
         assertEquals(html, found.get(2).rssItem().description());
+    }
+
+    @Test
+    void includesTheBytomProsthesisReportWithoutAnEventRuleAndRejectsPartialPlaceNames() {
+        var bytom = Place.builder().geoId("3101950").name("Bytom")
+                .placeType(PlaceType.LOCALITY).build();
+        var prosthesis = FeedHistoryEntry.builder().id("e13efb6e-8d54-47d5-a662-255b398e1476")
+                .rssItem(new RssItem("Nowoczesna proteza nadgarstka po raz pierwszy w Bytomiu", null,
+                        "<p>Ortopedzi z bytomskiego Szpitala Specjalistycznego nr 4 wykonali pierwszy zabieg "
+                                + "wszczepienia protezy nadgarstka MOTEC.</p>",
+                        "Thu, 17 Dec 2026 07:59:57 +0000", null)).build();
+        var descriptionOnly = article("description-only", "Nowa usługa", "Informacje dla mieszkańców Bytomia.");
+        var partial = article("partial", "Bytomianka otrzymała nagrodę", "Nowości w Bytomiu-Północnym.");
+        var unrelated = article("unrelated", "Nowa proteza", null);
+        var service = service(List.of(partial, prosthesis, unrelated, descriptionOnly), bytom);
+        for (String keyword : List.of("Bytom", "Bytomiu", "bytomia")) {
+            assertEquals(List.of(prosthesis.id(), "description-only"),
+                    service.searchFeeds("pl", null, null, keyword, 0, 20)
+                            .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)), keyword);
+        }
+        assertEquals(List.of("description-only"),
+                service.searchFeeds("pl", null, null, "Bytom", 1, 1)
+                        .map(FeedHistoryEntry::id).collectList().block(Duration.ofSeconds(5)));
     }
 
     private FeedHistoryEntry article(String id, String title, String description) {

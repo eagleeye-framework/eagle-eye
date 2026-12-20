@@ -193,8 +193,9 @@ Country and region queries use the same endpoint, for example
 Area and keyword filters are combined before MongoDB sorting and pagination.
 All queries read this instance's configured history collection.
 
-When a keyword resolves to a locality in the configured places collection, search uses
-the location rules to filter candidate feeds. Full names and aliases take priority.
+When a keyword resolves to a locality in the configured places collection, search includes
+feeds whose title or description contains a whole registered name or alias, independently
+of event classification. Full names and aliases take priority during locality lookup.
 Lookup also accepts spaces in place of hyphens and omitted Polish accents, so
 `bielsko biala` can resolve to `Bielsko-Biała`. Set
 `EAGLE_EYE_LOCATION_RULES_FILE` to a readable rules JSON file, such as
@@ -206,12 +207,14 @@ For Poland, copy the supplied JSON to `/opt/eagle-eye/location-rules/pl.json` an
 `EAGLE_EYE_LOCATION_RULES_FILE=/data/location-rules/pl.json` in `/etc/eagle-eye/pl.env`.
 Configure each country instance with its own rules file. The mount requires the host
 directory to exist and disables automatic directory creation.
-Each description is evaluated sentence by sentence. A possible event location, explicit
-local-news topic, or explicit event-location negation takes priority. An incidental
-mention or absent classification allows title fallback. Feeds classified as
-`POSSIBLE_EVENT_LOCATION` or `LOCAL_NEWS` are returned, with pagination applied after
-matching. Update the application and mounted rules JSON together when adding result categories.
-Location rules match whole names and aliases from the resolved locality. The optional
+Pagination is applied after alias matching, retaining the existing collection-time/ID
+sort and seven-day publication window. For example, searching `Bytom` includes
+`Nowoczesna proteza nadgarstka po raz pierwszy w Bytomiu` through the configured
+`Bytomiu` alias even without an event-rule match. Plain mentions, institutional references
+and reports negating an event remain searchable; inclusion does not establish event geography.
+Map markers still require the existing possible-event rules, description priority and
+ambiguity checks described below. Search matching uses the same whole-name boundaries,
+normalization and case-insensitive flags from the country rules. The optional
 `localityAliases` section adds forms by GeoNames locality ID. `keywords` adds query
 shorthand alongside any direct matches, and `mentions` adds forms to look
 for in articles. The Polish rules include `Bielsko` as query shorthand for GeoNames
