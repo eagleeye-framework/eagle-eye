@@ -550,3 +550,13 @@ directory bind preserves the existing PL.txt path while allowing IT.txt. No host
 or populated environment files were edited here. The collector's companion branch
 `feat/italian-source-expansion` contains the 31 free feeds and CAP bulletin research;
 Civil Protection alert-zone identifiers remain distinct from GeoNames city IDs.
+
+### General place lookup for map navigation
+
+GET `/api/places` resolves country-scoped imported place names and aliases, with
+optional region scope, bounded ambiguous results and nullable city coordinates.
+It supports any imported place, independently of the frontend's curated list and
+article event evidence. Configured locality inflections participate in lookup.
+See [the public lookup contract](docs/contracts/place-lookup.md). The country API
+must be deployed before the companion Gateway and frontend. Existing GeoNames
+imports are required; no reimport/migration or external geocoder is introduced.

@@ -4,6 +4,8 @@ import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.model.Place;
 import com.osint.model.EventLocation;
 import com.osint.model.SourceDefinition;
+import com.osint.model.PlaceLookupResult;
+import com.osint.db.model.PlaceType;
 import com.osint.db.repository.FeedHistoryRepository;
 import com.osint.geography.LocationRules;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +48,11 @@ public class FeedService {
 
     @Value("${eagle-eye.location-rules.file:}")
     private String locationRulesFile;
+
+    public Mono<PlaceLookupResult> lookupPlaces(String country, String keyword, PlaceType type, String region) {
+        return Mono.fromCallable(() -> placeService.lookup(country, keyword, type, region, loadLocationRules(false)))
+                .subscribeOn(Schedulers.boundedElastic());
+    }
 
     /** Searches this instance's history using optional collection-area and text filters. */
     public Flux<FeedHistoryEntry> searchFeeds(String nationId, String regionId, String cityId,
