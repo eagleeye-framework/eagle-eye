@@ -42,16 +42,18 @@ class LiveEventLocationTest {
 
     @Test
     void givesDescriptionEventsPriorityOverDifferentHeadlineCitiesAndFallsBackToTitle() {
-        var described = locate(report("Pożar w Katowicach.", "W Bielsku-Białej doszło do wypadku."), katowice, bielsko);
+        var described = locate(report("Wybuchł pożar w Katowicach.", "W Bielsku-Białej doszło do wypadku."), katowice, bielsko);
+        assertNotNull(described.eventLocation(), "Description must match an existing event rule");
         assertEquals("3103402", described.eventLocation().placeId());
-        var titleOnly = locate(report("Pożar w Katowicach.", null), katowice);
+        var titleOnly = locate(report("Wybuchł pożar w Katowicach.", null), katowice);
+        assertNotNull(titleOnly.eventLocation(), "Title fallback must match an existing event rule");
         assertEquals("3096472", titleOnly.eventLocation().placeId());
         assertEquals(EventLocation.Field.TITLE, titleOnly.eventLocation().evidence().field());
     }
 
     @Test
     void retainsAmbiguousCitiesEvenWhenOneCandidateHasNoCoordinates() {
-        var feed = report("Zdarzenia", "Pożar w Katowicach. Pożar w Bielsku-Białej.");
+        var feed = report("Zdarzenia", "Wybuchł pożar w Katowicach. Wybuchł pożar w Bielsku-Białej.");
         assertNull(locate(feed, katowice, bielsko).eventLocation());
         var unknownCoordinates = Place.builder().geoId(bielsko.geoId()).name(bielsko.name())
                 .countryCode("PL").placeType(PlaceType.LOCALITY).build();
@@ -71,7 +73,7 @@ class LiveEventLocationTest {
 
     @Test
     void missingImportsInvalidCoordinatesAndMissingRulesLeaveReportsUnresolved() {
-        var feed = report("Pożar w Katowicach.", null);
+        var feed = report("Wybuchł pożar w Katowicach.", null);
         assertNull(locate(feed).eventLocation());
         var invalid = Place.builder().geoId(katowice.geoId()).name(katowice.name()).countryCode("PL")
                 .placeType(PlaceType.LOCALITY).latitude(Double.NaN).longitude(19.0).build();
