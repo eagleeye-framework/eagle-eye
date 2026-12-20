@@ -1,0 +1,2148 @@
+{
+  "schemaVersion": 1,
+  "countryCode": "IT",
+  "languageCode": "it",
+  "defaultResult": "MENTION",
+  "localityAliases": {
+    "2522713": {
+      "mentions": [
+        "Vittoria",
+        "Vittoira",
+        "vuittoria"
+      ]
+    },
+    "2522776": {
+      "mentions": [
+        "Vibo Valentia",
+        "Monteleone di Calabria",
+        "Vibbu Valenzia",
+        "Vibo-Valentija"
+      ]
+    },
+    "2522876": {
+      "mentions": [
+        "Trapani",
+        "Drepanum",
+        "Trapena",
+        "Tràpani",
+        "Tràpena",
+        "Trápani",
+        "torapani"
+      ]
+    },
+    "2522890": {
+      "mentions": [
+        "Tortolì",
+        "Tortoli",
+        "torutori"
+      ]
+    },
+    "2523083": {
+      "mentions": [
+        "Siracusa",
+        "Lungsod ng Siracusa",
+        "Sarausa",
+        "Sioracus",
+        "Sioracús",
+        "Siracuesa",
+        "Siracuxa",
+        "Siracuza",
+        "Siracüsa",
+        "Sirakueza",
+        "Sirakusa",
+        "Sirakuz",
+        "Sirakuza",
+        "Sirakuzae",
+        "Sirakuzai",
+        "Sirakuzas",
+        "Sirakuze",
+        "Sirakuzo",
+        "Sirakuzy",
+        "Siraküza",
+        "Sirakūzai",
+        "Sirakūzas",
+        "Syracusae",
+        "Syracuse",
+        "Syrakouses",
+        "Syrakus",
+        "Syrakusa",
+        "Syrakusy",
+        "Syrakuzy",
+        "Syrakúzy",
+        "sayrakwz",
+        "shirakusa",
+        "si ra ku sa",
+        "silakusa",
+        "srqwst",
+        "syrakwz",
+        "syrqwzh",
+        "xi la ku zha"
+      ]
+    },
+    "2523434": {
+      "mentions": [
+        "Sanluri",
+        "Sullurium",
+        "sanruri"
+      ]
+    },
+    "2523630": {
+      "mentions": [
+        "Reggio Calabria",
+        "Redzho-di-Kalabrija",
+        "Reggio de Calabre",
+        "Reggio de Calabria",
+        "Reggio de Calàbria",
+        "Reggio di Calabria",
+        "Regio",
+        "Regio de Calabria",
+        "Rhegium",
+        "Riggiu Calabbria",
+        "lei jiao ka la bu li ya",
+        "rg'w dy qlbryh",
+        "rg’w dy qlbryh",
+        "rydjw kalabrya",
+        "Reggio"
+      ]
+    },
+    "2523650": {
+      "mentions": [
+        "Ragusa",
+        "Raguse",
+        "Raguza",
+        "Rausa",
+        "rgwzh"
+      ]
+    },
+    "2523665": {
+      "mentions": [
+        "Quartu Sant'Elena",
+        "Quartu Sant’Elena",
+        "Cuartu Santa Aleni",
+        "Cuartu Santa Alèni",
+        "Quarto Sant'Elena",
+        "Quarto Sant’Elena"
+      ]
+    },
+    "2523920": {
+      "mentions": [
+        "Palermo",
+        "Palerm",
+        "Palerma",
+        "Palermas",
+        "Palerme",
+        "Palermu",
+        "Panormus",
+        "Pałermo",
+        "ba lei mo shi",
+        "balarm",
+        "balrmw",
+        "balyrmw",
+        "blrm",
+        "blrmt",
+        "palleleumo",
+        "palrmw",
+        "palyrmw",
+        "parerumo",
+        "plrmw"
+      ]
+    },
+    "2523964": {
+      "mentions": [
+        "Oristano",
+        "Aristanis",
+        "Oristanum",
+        "Oristany",
+        "orisutano"
+      ]
+    },
+    "2524119": {
+      "mentions": [
+        "Modica",
+        "Modika",
+        "Muorica",
+        "Muòrica",
+        "Módica"
+      ]
+    },
+    "2524170": {
+      "mentions": [
+        "Messina",
+        "Mesina",
+        "Messana",
+        "Messine",
+        "Mesyna",
+        "Missina",
+        "messhina",
+        "mo xi na",
+        "msynh",
+        "mysyna"
+      ]
+    },
+    "2524205": {
+      "mentions": [
+        "Mazara del Vallo",
+        "Mazzara"
+      ]
+    },
+    "2524245": {
+      "mentions": [
+        "Marsala",
+        "marusara"
+      ]
+    },
+    "2524653": {
+      "mentions": [
+        "Gela",
+        "Dzhela",
+        "ge la",
+        "jera",
+        "jie la"
+      ]
+    },
+    "2524819": {
+      "mentions": [
+        "Enna",
+        "Castrugiuvanni",
+        "Ehnna",
+        "Haenna",
+        "en'na",
+        "en’na"
+      ]
+    },
+    "2524881": {
+      "mentions": [
+        "Crotone",
+        "Cotrone",
+        "Croto",
+        "Croton",
+        "Crotona",
+        "Cutroni",
+        "Kroton",
+        "Krotona",
+        "Krotonas",
+        "Krotone",
+        "Krotono",
+        "Krotonė",
+        "ke luo tuo nei",
+        "keulotone",
+        "kor tone",
+        "krwtwn",
+        "krwtwny",
+        "kurotone",
+        "qrwtwnh"
+      ]
+    },
+    "2524907": {
+      "mentions": [
+        "Cosenza",
+        "Cusenza",
+        "Kozenca",
+        "kozentsua",
+        "kshntt",
+        "kwsnza",
+        "kwznsa"
+      ]
+    },
+    "2525059": {
+      "mentions": [
+        "Catanzaro",
+        "Catanzara",
+        "Catanzaru",
+        "Katancaro",
+        "Katandzaro",
+        "Katanzaro",
+        "katanchalo",
+        "katantsuaro"
+      ]
+    },
+    "2525068": {
+      "mentions": [
+        "Catania",
+        "Catane",
+        "Catina",
+        "Catània",
+        "Catânia",
+        "Katane",
+        "Katania",
+        "Katanija",
+        "Katanio",
+        "Katānija",
+        "katanya",
+        "qtnyh"
+      ]
+    },
+    "2525362": {
+      "mentions": [
+        "Carbonia",
+        "Carbònia",
+        "Karbonija",
+        "ka er bo ni ya",
+        "karubonia"
+      ]
+    },
+    "2525448": {
+      "mentions": [
+        "Caltanissetta",
+        "Caltanisetta",
+        "Kal'tanissetta",
+        "Kal’tanissetta",
+        "Nissa",
+        "karutanissetta",
+        "qltnysth"
+      ]
+    },
+    "2525473": {
+      "mentions": [
+        "Cagliari",
+        "Cajari",
+        "Caliari",
+        "Caller",
+        "Caralis",
+        "Casteddu",
+        "Castel",
+        "Castèl",
+        "Càgliari",
+        "Càliari",
+        "Càller",
+        "Cáller",
+        "Kagliari",
+        "Kal'jari",
+        "Kal’jari",
+        "Kal'jary",
+        "Kal’jary",
+        "Kalari",
+        "Kaliari",
+        "Kaljari",
+        "Kaljaris",
+        "Kaljaro",
+        "Kaljāri",
+        "Kalyari",
+        "Lungsod ng Cagliari",
+        "ka li ya li",
+        "kagali'ari",
+        "kagali’ari",
+        "kagliyari",
+        "kaglyary",
+        "kal ya ri",
+        "kaliyari",
+        "kalliali",
+        "kalyary",
+        "karyari"
+      ]
+    },
+    "2525628": {
+      "mentions": [
+        "Bagheria",
+        "Bagerija"
+      ]
+    },
+    "2525764": {
+      "mentions": [
+        "Agrigento",
+        "Agridzentas",
+        "Agridzhento",
+        "Agridžentas",
+        "Agrigent",
+        "Agrigente",
+        "Agrigentum",
+        "Agrixento",
+        "Agrixento - Agrigento",
+        "Girgenti",
+        "agurijento"
+      ]
+    },
+    "3164039": {
+      "mentions": [
+        "Viterbo",
+        "Viterbe",
+        "Viterbium",
+        "vuiterubo"
+      ]
+    },
+    "3164376": {
+      "mentions": [
+        "Vigevano",
+        "Vidzhevano",
+        "Vigebanum",
+        "vuijevuano"
+      ]
+    },
+    "3164419": {
+      "mentions": [
+        "Vicenza",
+        "Vicence",
+        "Vicenzsa",
+        "Vicetia",
+        "Vichenca",
+        "vuichentsua"
+      ]
+    },
+    "3164433": {
+      "mentions": [
+        "Viareggio",
+        "Viaredzhio",
+        "Viareggiu",
+        "vuiarejjo"
+      ]
+    },
+    "3164527": {
+      "mentions": [
+        "Verona",
+        "Verone",
+        "Vérone",
+        "Werona",
+        "belona",
+        "fyrwna",
+        "vuerona",
+        "wei luo na",
+        "wrwna",
+        "wrwnh"
+      ]
+    },
+    "3164565": {
+      "mentions": [
+        "Vercelli",
+        "Verceil",
+        "Vercellae",
+        "Vercheli",
+        "Verchelli",
+        "Vercèlli",
+        "vuerucherri"
+      ]
+    },
+    "3164603": {
+      "mentions": [
+        "Venice",
+        "Benatky",
+        "Benetia",
+        "Benetke",
+        "Benezia",
+        "Benátky",
+        "Feneyjar",
+        "Mleci",
+        "V'nise",
+        "V’nise",
+        "Velence",
+        "Venecia",
+        "Venecia - Venezia",
+        "Venecija",
+        "Venecio",
+        "Venedeg",
+        "Venedig",
+        "Venedik",
+        "Venediku",
+        "Venesia",
+        "Venesiya",
+        "Venetia",
+        "Venetie",
+        "Venetik",
+        "Venetië",
+        "Venetsia",
+        "Veneza",
+        "Venezia",
+        "Venezsia",
+        "Veneția",
+        "Venies",
+        "Venise",
+        "Venizia",
+        "Venècia",
+        "Venèsia",
+        "Vignesie",
+        "Vinezzia",
+        "Wenecja",
+        "albndqyt",
+        "an Veineis",
+        "an Veinéis",
+        "benechia",
+        "beniseu",
+        "benisu",
+        "vuenetsuia",
+        "vuenisu",
+        "wei ni si",
+        "wnyz",
+        "wnzyh"
+      ]
+    },
+    "3164630": {
+      "mentions": [
+        "Velletri",
+        "Velitrae",
+        "vuerretori"
+      ]
+    },
+    "3164699": {
+      "mentions": [
+        "Varese",
+        "Baretium",
+        "Vareis",
+        "Vareze",
+        "Varèis",
+        "Varèse",
+        "vuareze",
+        "wa lei ze"
+      ]
+    },
+    "3165072": {
+      "mentions": [
+        "Udine",
+        "Udin"
+      ]
+    },
+    "3165185": {
+      "mentions": [
+        "Trieste",
+        "Tergeste",
+        "Tergesti",
+        "Terst",
+        "Tit-li-nga-su-thit",
+        "Tit-lî-ngâ-sṳ̂-thi̍t",
+        "Triest",
+        "Triestas",
+        "Triesti",
+        "Triesto",
+        "Triests",
+        "Trieszt",
+        "Triëst",
+        "Trst",
+        "Tryest",
+        "astajankw",
+        "de li ya si te",
+        "di li ya si te",
+        "teulieseute",
+        "toriesute",
+        "tri xe s te",
+        "tri'esta",
+        "tri’esta",
+        "tri'este",
+        "tri’este",
+        "triyesrre",
+        "triyeste",
+        "trysth",
+        "tryysty"
+      ]
+    },
+    "3165201": {
+      "mentions": [
+        "Treviso",
+        "Tarvisium",
+        "Trevise",
+        "Trevixo",
+        "Trevizo",
+        "Trévise",
+        "torevuizo",
+        "trwwyzw"
+      ]
+    },
+    "3165243": {
+      "mentions": [
+        "Trento",
+        "Treant",
+        "Trehnta",
+        "Trent",
+        "Trentas",
+        "Trente",
+        "Trentu",
+        "Trident",
+        "Tridentum",
+        "Trient",
+        "Trionta",
+        "Trydent",
+        "Trénto",
+        "te lun tuo",
+        "teulento",
+        "torento",
+        "trntw",
+        "tryntw"
+      ]
+    },
+    "3165322": {
+      "mentions": [
+        "Trani",
+        "Turenum",
+        "torani"
+      ]
+    },
+    "3165456": {
+      "mentions": [
+        "Torre del Greco",
+        "Torre d''o Grieco",
+        "Torre d’’o Grieco",
+        "Torre-del'-Greko",
+        "Torre-del’-Greko"
+      ]
+    },
+    "3165524": {
+      "mentions": [
+        "Turin",
+        "Augusta Taurinorum",
+        "Julia Augusta Taurinorum",
+        "Lungsod ng Turino",
+        "Tori",
+        "Torin",
+        "Torino",
+        "Torinu",
+        "Torí",
+        "Tueri",
+        "Turen",
+        "Turijn",
+        "Turim",
+        "Turina",
+        "Turinas",
+        "Turino",
+        "Turinu",
+        "Turyn",
+        "Turén",
+        "Turìn",
+        "Turín",
+        "Turīna",
+        "Tórínó",
+        "Türì",
+        "dou ling",
+        "tolino",
+        "tu rin",
+        "tulin",
+        "twryn",
+        "twrynw"
+      ]
+    },
+    "3165771": {
+      "mentions": [
+        "Terni",
+        "Interamna",
+        "teruni"
+      ]
+    },
+    "3165803": {
+      "mentions": [
+        "Teramo",
+        "Interamnium",
+        "Téramo"
+      ]
+    },
+    "3165926": {
+      "mentions": [
+        "Taranto",
+        "Tarde",
+        "Tarent",
+        "Tarente",
+        "Tarento",
+        "Tarento - Taranto",
+        "Tarentum",
+        "Tàrent",
+        "tarantw"
+      ]
+    },
+    "3166397": {
+      "mentions": [
+        "Sondrio",
+        "Sonders",
+        "Sondri",
+        "Suenders",
+        "Sundrium",
+        "Sünders",
+        "sang zhi ao",
+        "sondorio"
+      ]
+    },
+    "3166548": {
+      "mentions": [
+        "Siena",
+        "Saena Iulia",
+        "Saena Julia",
+        "Sena",
+        "Sien-a",
+        "Sienna",
+        "Sienne",
+        "Sieno",
+        "Séna",
+        "shiena",
+        "siyena",
+        "syynh"
+      ]
+    },
+    "3166598": {
+      "mentions": [
+        "Sesto San Giovanni",
+        "Sesto"
+      ]
+    },
+    "3167022": {
+      "mentions": [
+        "Savona",
+        "Sann-a",
+        "Saona",
+        "Savo",
+        "Savo Oppidum Alpinum",
+        "Savon-a",
+        "Savone",
+        "savuona"
+      ]
+    },
+    "3167096": {
+      "mentions": [
+        "Sassari",
+        "Sasser",
+        "Sàsser",
+        "Tatari",
+        "Tathari",
+        "Tattari",
+        "Tàthari",
+        "sasary"
+      ]
+    },
+    "3167731": {
+      "mentions": [
+        "San Severo"
+      ]
+    },
+    "3167777": {
+      "mentions": [
+        "Sanremo",
+        "San Remo",
+        "San-Remo",
+        "Sanremu",
+        "Villa Matuciana",
+        "sn rmw"
+      ]
+    },
+    "3168673": {
+      "mentions": [
+        "Salerno",
+        "Irna",
+        "Salern",
+        "Salernas",
+        "Salerne",
+        "Salernon",
+        "Salernu",
+        "Salernum",
+        "Salernus",
+        "Salierno",
+        "Salèrn",
+        "Salèrne",
+        "Sałerno",
+        "salyrnw",
+        "sareruno"
+      ]
+    },
+    "3168843": {
+      "mentions": [
+        "Rovigo",
+        "Rodigium",
+        "rovuigo"
+      ]
+    },
+    "3169070": {
+      "mentions": [
+        "Rome",
+        "An Roimh",
+        "An Ròimh",
+        "An Róimh",
+        "Erroma",
+        "Hrom",
+        "Lungsod ng Roma",
+        "Mji wa Roma",
+        "Ramma",
+        "Rhufain",
+        "Roeme",
+        "Roma",
+        "Romma",
+        "Romo",
+        "Romë",
+        "Rooma",
+        "Roum",
+        "Rzym",
+        "Råmma",
+        "Róma",
+        "Urbs",
+        "loma",
+        "luo ma",
+        "luo ma shi",
+        "romi",
+        "rwma"
+      ]
+    },
+    "3169361": {
+      "mentions": [
+        "Rimini",
+        "Ariminum",
+        "Remin",
+        "Rèmin",
+        "Rímini",
+        "rymyny"
+      ]
+    },
+    "3169412": {
+      "mentions": [
+        "Rieti"
+      ]
+    },
+    "3169522": {
+      "mentions": [
+        "Reggio nell'Emilia",
+        "Reggio nell’Emilia",
+        "Redzho-Ehmilija",
+        "Reggio",
+        "Reggio Emilia",
+        "Reggio d'Emilie",
+        "Reggio d’Emilie",
+        "Reggio d'Émilie",
+        "Reggio d’Émilie"
+      ]
+    },
+    "3169561": {
+      "mentions": [
+        "Ravenna",
+        "Ravena",
+        "Ravenne",
+        "Rawenna",
+        "Rávena",
+        "la wen na",
+        "ravuen'na",
+        "ravuen’na",
+        "rwwnh"
+      ]
+    },
+    "3169921": {
+      "mentions": [
+        "Prato",
+        "Pratu",
+        "bratw",
+        "pu la tuo",
+        "purato"
+      ]
+    },
+    "3169984": {
+      "mentions": [
+        "Pozzuoli",
+        "Pocuoli",
+        "Pouzzoles",
+        "Puteoli",
+        "Puzzuolo",
+        "pottsuori"
+      ]
+    },
+    "3170027": {
+      "mentions": [
+        "Potenza",
+        "Oppido Lucano",
+        "Potentia",
+        "Putenza",
+        "potentsua"
+      ]
+    },
+    "3170116": {
+      "mentions": [
+        "Portici",
+        "Portichi",
+        "Puortece",
+        "bwrtysh",
+        "porutichi"
+      ]
+    },
+    "3170147": {
+      "mentions": [
+        "Pordenone",
+        "Pardehnoneh",
+        "Pordenon",
+        "Pordenoni",
+        "Pordenono",
+        "Pordenonė",
+        "Porntenone",
+        "Portus Naonis",
+        "bo dai nuo nei",
+        "brdnwnt",
+        "poleudenone",
+        "pordenom",
+        "porudenone",
+        "pwrdnwnh"
+      ]
+    },
+    "3170621": {
+      "mentions": [
+        "Pistoia",
+        "Pistoja",
+        "Pistojja",
+        "Pistoria",
+        "Pistòja",
+        "pisutoia"
+      ]
+    },
+    "3170647": {
+      "mentions": [
+        "Pisa",
+        "Pisae",
+        "Pise",
+        "Piza",
+        "Pizo",
+        "Písa",
+        "bi sa",
+        "byza",
+        "pyzh"
+      ]
+    },
+    "3171058": {
+      "mentions": [
+        "Piacenza",
+        "P'jachehnca",
+        "P’jachehnca",
+        "P'jachenca",
+        "P’jachenca",
+        "Piaseinsa",
+        "Piasensa",
+        "Piasëinsa",
+        "Pjachenca",
+        "Placencia",
+        "Placentia",
+        "Placência",
+        "Plaisance",
+        "Plasencia",
+        "pi ya qin cha",
+        "piachentsua",
+        "pyachnza"
+      ]
+    },
+    "3171168": {
+      "mentions": [
+        "Pescara",
+        "Peskara",
+        "byskara",
+        "pesukara"
+      ]
+    },
+    "3171173": {
+      "mentions": [
+        "Pesaro",
+        "Pesaru",
+        "Pezaro",
+        "Pisaurum",
+        "Pèsaru"
+      ]
+    },
+    "3171180": {
+      "mentions": [
+        "Perugia",
+        "Perosa",
+        "Perouse",
+        "Perudzha",
+        "Perusa",
+        "Perusia",
+        "Pérouse",
+        "byrwdja",
+        "pei lu jia",
+        "peruja",
+        "prwg'h",
+        "prwg’h"
+      ]
+    },
+    "3171366": {
+      "mentions": [
+        "Pavia",
+        "Papia",
+        "Pavie",
+        "Pavija",
+        "Pavio",
+        "Pavìa",
+        "Pavía",
+        "Pawia",
+        "Ticinum",
+        "pa wei ya",
+        "pavuia"
+      ]
+    },
+    "3171457": {
+      "mentions": [
+        "Parma",
+        "Parme",
+        "Perma",
+        "Pèrma",
+        "barma",
+        "paruma"
+      ]
+    },
+    "3171728": {
+      "mentions": [
+        "Padua",
+        "Padoa",
+        "Padoue",
+        "Padova",
+        "Padovo",
+        "Paduja",
+        "Padwa",
+        "Patavium",
+        "Pàdua",
+        "Pádua",
+        "badwfa",
+        "pa duo wa",
+        "padoba",
+        "padovua"
+      ]
+    },
+    "3172087": {
+      "mentions": [
+        "Olbia",
+        "Ol'bija",
+        "Ol’bija",
+        "Tarranoa",
+        "Tarranóa",
+        "Terranoa",
+        "Terranòa"
+      ]
+    },
+    "3172154": {
+      "mentions": [
+        "Nuoro",
+        "Nugoro",
+        "Nùgoro"
+      ]
+    },
+    "3172189": {
+      "mentions": [
+        "Novara",
+        "Novare",
+        "Novaria",
+        "Nuara",
+        "Nuvara",
+        "novuara"
+      ]
+    },
+    "3172394": {
+      "mentions": [
+        "Naples",
+        "Napels",
+        "Naplés",
+        "Napoles",
+        "Napoli",
+        "Napolo",
+        "Napols",
+        "Napoly",
+        "Nappoli",
+        "Napul",
+        "Napule",
+        "Napuli",
+        "Napulj",
+        "Napólí",
+        "Neapal'",
+        "Neapal’",
+        "Neapel",
+        "Neapelj",
+        "Neapol",
+        "Neapol'",
+        "Neapol’",
+        "Neapole",
+        "Neapolis",
+        "Noapels",
+        "Nàpoli",
+        "Nàpols",
+        "Nàpuli",
+        "Nàpułi",
+        "Nápoles",
+        "Nápoli",
+        "Nápols",
+        "Nápoly",
+        "Parthenope",
+        "na bu lei si",
+        "nabwly",
+        "napl",
+        "napolli",
+        "napori",
+        "napwly",
+        "nepalasa",
+        "nepalsa",
+        "nepeils",
+        "nyplz"
+      ]
+    },
+    "3172629": {
+      "mentions": [
+        "Monza",
+        "Modicia",
+        "Monca",
+        "Monsa",
+        "Munscia",
+        "meng zha",
+        "mnza",
+        "montsua",
+        "mwnzh"
+      ]
+    },
+    "3172729": {
+      "mentions": [
+        "Montesilvano",
+        "Montesilvano Marina",
+        "montejiruvuano"
+      ]
+    },
+    "3173180": {
+      "mentions": [
+        "Moncalieri",
+        "Moncale",
+        "Moncalé",
+        "monkarieri"
+      ]
+    },
+    "3173287": {
+      "mentions": [
+        "Molfetta",
+        "Mol'fetta",
+        "Mol’fetta"
+      ]
+    },
+    "3173331": {
+      "mentions": [
+        "Modena",
+        "Modene",
+        "Modna",
+        "Modène",
+        "Mutina",
+        "Mòdena",
+        "Mòdna",
+        "Módena",
+        "mwdyna"
+      ]
+    },
+    "3173435": {
+      "mentions": [
+        "Milan",
+        "Lungsod ng Milano",
+        "Mailand",
+        "Mediolan",
+        "Mediolanum",
+        "Mila",
+        "Milaan",
+        "Milana",
+        "Milanas",
+        "Milano",
+        "Milanu",
+        "Milao",
+        "Milà",
+        "Milán",
+        "Miláno",
+        "Milánó",
+        "Milão",
+        "Milāna",
+        "Mílanó",
+        "mi lan",
+        "milani",
+        "millano",
+        "mirano",
+        "mylan",
+        "mylanw"
+      ]
+    },
+    "3173721": {
+      "mentions": [
+        "Matera",
+        "Materia"
+      ]
+    },
+    "3173775": {
+      "mentions": [
+        "Massa"
+      ]
+    },
+    "3174051": {
+      "mentions": [
+        "Mantua",
+        "Mantoa",
+        "Mantoue",
+        "Mantova",
+        "Mantoves",
+        "Mantovës",
+        "Mantuako",
+        "Mantuana",
+        "Mantuja",
+        "Mantujas",
+        "Mantujos",
+        "Mantuva",
+        "Mantuya",
+        "Màntoa",
+        "Màntua",
+        "Màntuva",
+        "Mântua",
+        "astan mntwwa",
+        "man tuo wa",
+        "mantoba hyeon",
+        "mantovua",
+        "mentuva",
+        "mntwbh"
+      ]
+    },
+    "3174092": {
+      "mentions": [
+        "Manfredonia",
+        "Manfredonija",
+        "Manfredònia",
+        "manfuredonia"
+      ]
+    },
+    "3174380": {
+      "mentions": [
+        "Macerata",
+        "Macherata",
+        "Province de Macerata",
+        "Province of Macerata",
+        "Provincia de Macerata",
+        "Provincia di Macerata",
+        "Provincie Macerata",
+        "Provinz Macerata",
+        "mz'rth",
+        "mz’rth"
+      ]
+    },
+    "3174530": {
+      "mentions": [
+        "Lucca",
+        "Locca",
+        "Luca",
+        "Lucques",
+        "Luka",
+        "Lukka",
+        "lu ka",
+        "rukka"
+      ]
+    },
+    "3174638": {
+      "mentions": [
+        "Lodi",
+        "Laus Pompeia",
+        "rodi"
+      ]
+    },
+    "3174659": {
+      "mentions": [
+        "Livorno",
+        "Alikurna",
+        "Labro",
+        "Leghorn",
+        "Levuorno",
+        "Liborno",
+        "Liorna",
+        "Livorn",
+        "Livornas",
+        "Livornoy",
+        "Livornu",
+        "Livourne",
+        "lybwrnw",
+        "lyfwrnw",
+        "rivuoruno"
+      ]
+    },
+    "3174921": {
+      "mentions": [
+        "Legnano",
+        "Len'jano",
+        "Len’jano",
+        "renyano"
+      ]
+    },
+    "3174945": {
+      "mentions": [
+        "Lecco",
+        "Lech",
+        "Lekko",
+        "Leucum",
+        "rekko"
+      ]
+    },
+    "3174953": {
+      "mentions": [
+        "Lecce",
+        "Lecci",
+        "Lece",
+        "Lechche",
+        "Leche",
+        "Letse",
+        "Lečė",
+        "Lungsod ng Lecce",
+        "Lupiae",
+        "Luppiu",
+        "lai qie",
+        "lchh",
+        "letce",
+        "li che",
+        "lychy",
+        "lytshy",
+        "retche"
+      ]
+    },
+    "3175058": {
+      "mentions": [
+        "Latina",
+        "Littoria",
+        "ratina"
+      ]
+    },
+    "3175081": {
+      "mentions": [
+        "La Spezia",
+        "La Specija",
+        "Specija",
+        "Spedia",
+        "Speza",
+        "Spezia"
+      ]
+    },
+    "3175121": {
+      "mentions": [
+        "L'Aquila",
+        "L’Aquila",
+        "Aquila",
+        "Aquila degli Abruzzi",
+        "L'Akvila",
+        "L’Akvila",
+        "rakuira",
+        "Áquila"
+      ]
+    },
+    "3175445": {
+      "mentions": [
+        "Isernia",
+        "Isérnia",
+        "Izernija",
+        "izerunia"
+      ]
+    },
+    "3175532": {
+      "mentions": [
+        "Imperia",
+        "Imperija",
+        "Impéria",
+        "inperia"
+      ]
+    },
+    "3175537": {
+      "mentions": [
+        "Imola",
+        "Forum Cornelii",
+        "Iommla",
+        "imora",
+        "Ímola"
+      ]
+    },
+    "3175786": {
+      "mentions": [
+        "Grosseto"
+      ]
+    },
+    "3175986": {
+      "mentions": [
+        "Gorizia",
+        "Goerz",
+        "Gorica",
+        "Goricija",
+        "Gorycja",
+        "Gurize",
+        "Gurizze",
+        "Görz",
+        "goritsuia"
+      ]
+    },
+    "3176059": {
+      "mentions": [
+        "Giugliano in Campania",
+        "Giuglian",
+        "Giugliano",
+        "Giugliàn"
+      ]
+    },
+    "3176219": {
+      "mentions": [
+        "Genoa",
+        "Cenova",
+        "Dzenova",
+        "Dženova",
+        "Genes",
+        "Genova",
+        "Genovo",
+        "Genua",
+        "Genuja",
+        "Genès",
+        "Genúa",
+        "Gènova",
+        "Génova",
+        "Gênes",
+        "Janov",
+        "Jenova",
+        "Xenova - Genova",
+        "Xénova",
+        "Zena",
+        "jeno'a",
+        "jeno’a",
+        "jenoba",
+        "jenovua",
+        "jnwa",
+        "jnwt",
+        "re na ya",
+        "Ĝenovo"
+      ]
+    },
+    "3176391": {
+      "mentions": [
+        "Gallarate"
+      ]
+    },
+    "3176515": {
+      "mentions": [
+        "Frosinone",
+        "Fresulone",
+        "Frozinone",
+        "furojinone"
+      ]
+    },
+    "3176746": {
+      "mentions": [
+        "Forlì",
+        "Forli",
+        "Forum Livii",
+        "foruri"
+      ]
+    },
+    "3176854": {
+      "mentions": [
+        "Foligno",
+        "Folin'o",
+        "Folin’o",
+        "forinyo"
+      ]
+    },
+    "3176885": {
+      "mentions": [
+        "Foggia",
+        "Fodzha",
+        "Fovea",
+        "byrwdja",
+        "fojja",
+        "fwdja",
+        "fwja"
+      ]
+    },
+    "3176923": {
+      "mentions": [
+        "Fiumicino",
+        "F'jumichino",
+        "F’jumichino",
+        "Fiumicino-Isola Sacra",
+        "fiumichino"
+      ]
+    },
+    "3176959": {
+      "mentions": [
+        "Florence",
+        "Fflorens",
+        "Firenca",
+        "Firence",
+        "Firense",
+        "Firenz",
+        "Firenze",
+        "Firenzi",
+        "Flarehncyja",
+        "Florans",
+        "Floransa",
+        "Florenc",
+        "Florenca",
+        "Florenceje",
+        "Florenci",
+        "Florencia",
+        "Florencie",
+        "Florencij",
+        "Florencija",
+        "Florencja",
+        "Florenco",
+        "Florencėjė",
+        "Florens",
+        "Florensa",
+        "Florensiya",
+        "Florensya",
+        "Florenta",
+        "Florentia",
+        "Florentzia",
+        "Florenz",
+        "Florença",
+        "Florența",
+        "Florâns",
+        "Florència",
+        "Floréncia",
+        "Florénsa",
+        "Flórans",
+        "Flórens",
+        "Lungsod ng Florencia",
+        "Sciorenza",
+        "fei leng cui",
+        "firentsue",
+        "flwrans",
+        "flwrns",
+        "flwrnsa",
+        "flxrens",
+        "fu luo lun sa",
+        "peullolenseu",
+        "phlorens",
+        "phlorensa",
+        "pilenche",
+        "plorentsia",
+        "pyrnzh"
+      ]
+    },
+    "3177090": {
+      "mentions": [
+        "Ferrara",
+        "Ferrare",
+        "fei la la"
+      ]
+    },
+    "3177099": {
+      "mentions": [
+        "Fermo",
+        "Firmum Picenum",
+        "ferumo"
+      ]
+    },
+    "3177219": {
+      "mentions": [
+        "Fano",
+        "Fanu",
+        "Fanum Fortunae"
+      ]
+    },
+    "3177363": {
+      "mentions": [
+        "Ercolano",
+        "Gerkulanum",
+        "Resina"
+      ]
+    },
+    "3177700": {
+      "mentions": [
+        "Cuneo",
+        "Coni",
+        "Koni",
+        "Kuneo"
+      ]
+    },
+    "3177838": {
+      "mentions": [
+        "Cremona",
+        "Cremon-a",
+        "Cremone",
+        "Crémone",
+        "Kremona",
+        "ke lei mo na",
+        "keulemona",
+        "kuremona"
+      ]
+    },
+    "3178229": {
+      "mentions": [
+        "Como",
+        "Come",
+        "Côme",
+        "Komo",
+        "Novum Comum",
+        "ke mo"
+      ]
+    },
+    "3178671": {
+      "mentions": [
+        "Cinisello Balsamo",
+        "Cinisello"
+      ]
+    },
+    "3178796": {
+      "mentions": [
+        "Chieti",
+        "Chieta",
+        "K'eti",
+        "K’eti",
+        "Teate",
+        "kieti"
+      ]
+    },
+    "3178957": {
+      "mentions": [
+        "Cesena",
+        "Caesena",
+        "Cesene",
+        "Chezena",
+        "Césène",
+        "Zisena",
+        "Zisèna"
+      ]
+    },
+    "3179075": {
+      "mentions": [
+        "Cerignola",
+        "Corignola"
+      ]
+    },
+    "3179337": {
+      "mentions": [
+        "Cava Dè Tirreni",
+        "Cava De Tirreni",
+        "Cava",
+        "Cava de' Tirreni",
+        "Cava de’ Tirreni",
+        "Cava de'Tirreni",
+        "Cava de’Tirreni",
+        "Cava dei Tirreni"
+      ]
+    },
+    "3179661": {
+      "mentions": [
+        "Castellammare di Stabia",
+        "Castellammare",
+        "Estabia",
+        "Estàbia",
+        "Kastelamare di Stabija",
+        "Stabiae",
+        "Stabie"
+      ]
+    },
+    "3179806": {
+      "mentions": [
+        "Casoria",
+        "kazoria"
+      ]
+    },
+    "3179866": {
+      "mentions": [
+        "Caserta",
+        "Caserte",
+        "Kazerta",
+        "kazeruta"
+      ]
+    },
+    "3180423": {
+      "mentions": [
+        "Carrara",
+        "Apuania",
+        "Carara",
+        "Carrare",
+        "Karrara"
+      ]
+    },
+    "3180445": {
+      "mentions": [
+        "Carpi",
+        "Cherp",
+        "Chèrp",
+        "Karpi",
+        "karupi"
+      ]
+    },
+    "3180991": {
+      "mentions": [
+        "Campobasso",
+        "Campobass",
+        "Campubbassu",
+        "Campus Bassus",
+        "Kampobasso",
+        "kanpobasso"
+      ]
+    },
+    "3181355": {
+      "mentions": [
+        "Busto Arsizio",
+        "Ansizio",
+        "Bustum Arsitium",
+        "bu si tuo-a xi qi ao"
+      ]
+    },
+    "3181528": {
+      "mentions": [
+        "Brindisi",
+        "Brindizi",
+        "Brinnese",
+        "Brundisium",
+        "Brìndisi",
+        "burindiji"
+      ]
+    },
+    "3181554": {
+      "mentions": [
+        "Brescia",
+        "Bresha",
+        "Breshia",
+        "Bresia",
+        "Bressia",
+        "Brixia",
+        "Bréscia",
+        "bryshya",
+        "bu lei xi ya",
+        "bureshia"
+      ]
+    },
+    "3181913": {
+      "mentions": [
+        "Bolzano",
+        "Bal'cana",
+        "Bal’cana",
+        "Bauzanum",
+        "Bocen",
+        "Bocenas",
+        "Boceno",
+        "Bol'cano",
+        "Bol’cano",
+        "Bolcano",
+        "Bolcāno",
+        "Bolzan",
+        "Bolzanu",
+        "Bolzán",
+        "Bozen",
+        "Bozen-Bolzano",
+        "Bozn",
+        "Bulsaun",
+        "Buzzanu",
+        "Mpoltzano",
+        "bo er cha nuo",
+        "borutsuano",
+        "bwlznw"
+      ]
+    },
+    "3181928": {
+      "mentions": [
+        "Bologna",
+        "Baljon'ja",
+        "Baljon’ja",
+        "Bologne",
+        "Bolon'ja",
+        "Bolon’ja",
+        "Bolona",
+        "Bolonha",
+        "Bolonia",
+        "Bolonija",
+        "Bolonja",
+        "Bolonjo",
+        "Bolonya",
+        "Boloņa",
+        "Boloňa",
+        "Bononia",
+        "Bulaggna",
+        "Bulogna",
+        "Bulåggna",
+        "bo luo ni ya",
+        "bollonya",
+        "boronya",
+        "bwlwnya",
+        "bwlwnyh"
+      ]
+    },
+    "3181995": {
+      "mentions": [
+        "Bitonto"
+      ]
+    },
+    "3182007": {
+      "mentions": [
+        "Bisceglie",
+        "Bishell'e",
+        "Bishell’e",
+        "bisherie"
+      ]
+    },
+    "3182043": {
+      "mentions": [
+        "Biella",
+        "B'ella",
+        "B’ella",
+        "Bugella",
+        "bierra"
+      ]
+    },
+    "3182164": {
+      "mentions": [
+        "Bergamo",
+        "Bergam",
+        "Bergame",
+        "Berghem",
+        "Bergomum",
+        "Bèrgam",
+        "Bèrghem",
+        "Bérgamo",
+        "Bérghem",
+        "bei er jia mo",
+        "berugamo",
+        "byrghamw"
+      ]
+    },
+    "3182179": {
+      "mentions": [
+        "Benevento",
+        "Benevent",
+        "Beneventum",
+        "Beneviento",
+        "Benewent",
+        "Bénévent",
+        "benevuento"
+      ]
+    },
+    "3182210": {
+      "mentions": [
+        "Belluno",
+        "Bellune",
+        "Bellunum",
+        "Belun",
+        "berruno"
+      ]
+    },
+    "3182340": {
+      "mentions": [
+        "Barletta",
+        "baruretta"
+      ]
+    },
+    "3182351": {
+      "mentions": [
+        "Bari",
+        "Bario",
+        "Baris",
+        "Barium",
+        "Bary",
+        "Mpari",
+        "ba li",
+        "bali"
+      ]
+    },
+    "3182640": {
+      "mentions": [
+        "Aversa",
+        "Averza",
+        "avuerusa"
+      ]
+    },
+    "3182650": {
+      "mentions": [
+        "Avellino",
+        "Abellinum",
+        "avuerrino"
+      ]
+    },
+    "3182714": {
+      "mentions": [
+        "Asti",
+        "Hasta Pompeia",
+        "asuti"
+      ]
+    },
+    "3182749": {
+      "mentions": [
+        "Ascoli Piceno",
+        "Ascoli",
+        "Askoli Picheno",
+        "Askoli-Picheno"
+      ]
+    },
+    "3182884": {
+      "mentions": [
+        "Arezzo",
+        "Arecco"
+      ]
+    },
+    "3182957": {
+      "mentions": [
+        "Aprilia",
+        "Aprilia i Lazio",
+        "Aprilija",
+        "Aprília",
+        "a pu li li ya",
+        "abrylya",
+        "apeulillia",
+        "apriliya",
+        "aprylya",
+        "apuriria"
+      ]
+    },
+    "3182997": {
+      "mentions": [
+        "Aosta",
+        "Aoste",
+        "Aouta",
+        "Aoûta",
+        "Augusta Praetoria",
+        "aoseuta",
+        "aosuta"
+      ]
+    },
+    "3183072": {
+      "mentions": [
+        "Andria",
+        "Andrija",
+        "andoria"
+      ]
+    },
+    "3183089": {
+      "mentions": [
+        "Ancona",
+        "Ancone",
+        "Anconn-a",
+        "Ancône",
+        "Ankona",
+        "an ke na"
+      ]
+    },
+    "3183178": {
+      "mentions": [
+        "Altamura",
+        "arutamura"
+      ]
+    },
+    "3183299": {
+      "mentions": [
+        "Alessandria",
+        "Alesandrija",
+        "Alessandrija",
+        "Alexandria",
+        "Alexandrie",
+        "Lissandria",
+        "aressandoria",
+        "aressandoria xian"
+      ]
+    },
+    "3183455": {
+      "mentions": [
+        "Afragola",
+        "Afravola",
+        "afuragora"
+      ]
+    },
+    "3183541": {
+      "mentions": [
+        "Acerra",
+        "Acerrae",
+        "acherra"
+      ]
+    },
+    "6457398": {
+      "mentions": [
+        "Verbania",
+        "Verbanija"
+      ]
+    },
+    "6534228": {
+      "mentions": [
+        "Guidonia Montecelio",
+        "Guidonia"
+      ]
+    },
+    "6534232": {
+      "mentions": [
+        "Lamezia Terme",
+        "Lamezia"
+      ]
+    },
+    "13645966": {
+      "mentions": [
+        "Via Monti Lessini"
+      ]
+    }
+  },
+  "matching": {
+    "scope": "One sentence or headline at a time",
+    "normalization": "NFC",
+    "javaPatternFlags": [
+      "CASE_INSENSITIVE",
+      "UNICODE_CASE",
+      "UNICODE_CHARACTER_CLASS"
+    ],
+    "placePlaceholder": "{{place}}",
+    "placeCaptureGroup": "place",
+    "placePatternTemplate": "(?<![\\p{L}\\p{M}\\p{N}])(?<![\\p{L}\\p{M}\\p{N}][\\-‐‑])(?<place>{{forms}})(?![\\p{L}\\p{M}\\p{N}]|[\\-‐‑][\\p{L}\\p{M}\\p{N}])",
+    "placePlaceholderExpansion": "Replace {{forms}} with the detected surface forms, each escaped with Pattern.quote and joined by |. Substitute the resulting template for {{place}} in each rule pattern.",
+    "placeForms": "Use imported GeoNames locality names and aliases plus the sourced Italian city forms in localityAliases. Match whole names; do not promote demonyms or metropolitan adjectives to city coordinates.",
+    "evaluation": "Use Matcher.find(). For each captured mention, apply the first matching rule in file order. Evaluate mentions independently, using the capture offsets to distinguish repeated names.",
+    "promotion": "Use POSSIBLE_EVENT_LOCATION for explicit event-location wording and LOCAL_NEWS for an explicit local topic. These are candidate relevance signals. Keep competing geographic IDs unresolved.",
+    "evidence": "Retain the original sentence, the captured place text and the rule ID. Collection and publisher metadata alone cannot promote a mention."
+  },
+  "rules": [
+    {
+      "id": "it-negated-nominal-incident",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\bnon\\s+(?:un[oa]?\\s+)?(?:incendio|esplosione|incidente|scontro|alluvione|frana|crollo|terremoto|allagamento|sparatoria|aggressione|rapina|omicidio|evacuazione|deragliamento)\\s+(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}"
+    },
+    {
+      "id": "it-negated-incident-before-place",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\bnon\\s+(?:(?:si\\s+)?(?:è|sono|erano|era|sarà|saranno)\\s+(?:verificat[oaie]|avvenut[oaie]|registrat[oaie]|scoppiat[oaie])|(?:si\\s+sono|si\\s+è)\\s+verificat[oaie])\\s+(?:un[oa]?\\s+)?(?:incendio|esplosione|incidente|scontro|alluvione|frana|crollo|terremoto|allagamento|sparatoria|aggressione|rapina|omicidio|evacuazione|deragliamento)\\s+(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}"
+    },
+    {
+      "id": "it-negated-incident-after-place",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\b(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}\\s+non\\s+(?:(?:si\\s+)?(?:è|sono|erano|era|sarà|saranno)\\s+(?:verificat[oaie]|avvenut[oaie]|registrat[oaie]|scoppiat[oaie])|(?:si\\s+sono|si\\s+è)\\s+verificat[oaie])\\s+(?:un[oa]?\\s+)?(?:incendio|esplosione|incidente|scontro|alluvione|frana|crollo|terremoto|allagamento|sparatoria|aggressione|rapina|omicidio|evacuazione|deragliamento)\\b"
+    },
+    {
+      "id": "it-no-incident-in-place",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\b(?:nessun|nessuno|nessuna)\\s+(?:incendio|esplosione|incidente|scontro|alluvione|frana|crollo|terremoto|allagamento|sparatoria|aggressione|rapina|omicidio|evacuazione|deragliamento)\\s+(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}"
+    },
+    {
+      "id": "it-cancelled-event-at-place",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\b(?:conferenza|riunione|manifestazione|cerimonia|esercitazione|sciopero|protesta|vertice)\\s+(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}\\s+(?:(?:è|sono)\\s+(?:stat[oaie]\\s+)?)?(?:annullat[oaie]|cancellat[oaie]|smentit[oaie])\\b"
+    },
+    {
+      "id": "it-negated-scheduled-event",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\bnon\\s+(?:(?:si|ci)\\s+)?(?:è|sono|era|erano|sarà|saranno|terrà|terranno|svolgerà|svolgeranno)\\s+(?:(?:tenut[oaie]|svolt[oaie]|previst[oaie]|stat[oaie])\\s+)*(?:un[oa]?\\s+|la\\s+|il\\s+|le\\s+|i\\s+)?(?:conferenza|riunione|manifestazione|cerimonia|esercitazione|sciopero|protesta|vertice)\\s+(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}"
+    },
+    {
+      "id": "it-negated-place-before-event",
+      "result": "NEGATED_EVENT_LOCATION",
+      "pattern": "\\bnon\\s+(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}\\s+(?:(?:si\\s+)?(?:è|sono|sarà|saranno)\\s+|si\\s+(?:terrà|terranno)\\b)"
+    },
+    {
+      "id": "it-origin-residence-institution",
+      "result": "MENTION",
+      "pattern": "\\b(?:residente|residenti|originari[oaie]|domiciliat[oaie]|sede|procura|prefettura|questura|università|comune|tribunale|polizia)\\s+(?:(?:a|di|in)\\s+)?{{place}}"
+    },
+    {
+      "id": "it-destination",
+      "result": "MENTION",
+      "pattern": "\\b(?:dirett[oaie]|in\\s+viaggio|in\\s+partenza)\\s+(?:a|ad|verso|per)\\s+{{place}}"
+    },
+    {
+      "id": "it-incident-before-place",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\b(?:incendio|esplosione|incidente|scontro|alluvione|frana|crollo|terremoto|allagamento|sparatoria|aggressione|rapina|omicidio|evacuazione|deragliamento)\\s+(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}"
+    },
+    {
+      "id": "it-incident-after-place",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\b(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}\\s+(?:(?:si\\s+)?(?:è|sono)\\s+(?:verificat[oaie]|avvenut[oaie]|registrat[oaie]|scoppiat[oaie])\\s+|si\\s+è\\s+verificat[oaie]\\s+)(?:un[oa]?\\s+)?(?:incendio|esplosione|incidente|scontro|alluvione|frana|crollo|terremoto|allagamento|sparatoria|aggressione|rapina|omicidio|evacuazione|deragliamento)\\b"
+    },
+    {
+      "id": "it-local-incident-heading",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "(?<![\\p{L}\\p{M}\\p{N}]){{place}}\\s*[:,]\\s*(?:un[oa]?\\s+)?(?:incendio|esplosione|incidente|scontro|alluvione|frana|crollo|terremoto|allagamento|sparatoria|aggressione|rapina|omicidio|evacuazione|deragliamento)\\b"
+    },
+    {
+      "id": "it-event-before-place",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\b(?:conferenza|riunione|manifestazione|cerimonia|esercitazione|sciopero|protesta|vertice)\\s+(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}"
+    },
+    {
+      "id": "it-place-before-event",
+      "result": "POSSIBLE_EVENT_LOCATION",
+      "pattern": "\\b(?:(?:a|ad|in|nel\\s+comune\\s+di|nella\\s+città\\s+di)\\s+|all['’]){{place}}\\s+(?:si\\s+è\\s+(?:tenut[oaie]|svolt[oaie])|si\\s+(?:terrà|terranno|svolgerà|svolgeranno))\\s+(?:un[oa]?\\s+|la\\s+|il\\s+)?(?:conferenza|riunione|manifestazione|cerimonia|esercitazione|sciopero|protesta|vertice)\\b"
+    },
+    {
+      "id": "it-local-news-heading",
+      "result": "LOCAL_NEWS",
+      "pattern": "^\\s*{{place}}\\s*[:,]"
+    }
+  ],
+  "examples": [
+    {
+      "text": "Incendio a Roma.",
+      "mention": "Roma",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "it-incident-before-place"
+    },
+    {
+      "text": "A Milano si è verificato un incidente.",
+      "mention": "Milano",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "it-incident-after-place"
+    },
+    {
+      "text": "Torino, incendio in un appartamento.",
+      "mention": "Torino",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "it-local-incident-heading"
+    },
+    {
+      "text": "Non si è verificato un incidente a Roma.",
+      "mention": "Roma",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "it-negated-incident-before-place"
+    },
+    {
+      "text": "A Milano non si è verificato un incidente.",
+      "mention": "Milano",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "it-negated-incident-after-place"
+    },
+    {
+      "text": "Nessun incendio a Napoli.",
+      "mention": "Napoli",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "it-no-incident-in-place"
+    },
+    {
+      "text": "Conferenza a Firenze.",
+      "mention": "Firenze",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "it-event-before-place"
+    },
+    {
+      "text": "A Bologna si è tenuta una riunione.",
+      "mention": "Bologna",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "it-place-before-event"
+    },
+    {
+      "text": "Non si è tenuta una conferenza a Firenze.",
+      "mention": "Firenze",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "it-negated-scheduled-event"
+    },
+    {
+      "text": "Non a Roma si terrà la conferenza, ma a Milano.",
+      "mention": "Roma",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "it-negated-place-before-event"
+    },
+    {
+      "text": "Un residente a Roma è stato ascoltato.",
+      "mention": "Roma",
+      "expectedResult": "MENTION",
+      "expectedRuleId": "it-origin-residence-institution"
+    },
+    {
+      "text": "La procura di Milano ha aperto un fascicolo.",
+      "mention": "Milano",
+      "expectedResult": "MENTION",
+      "expectedRuleId": "it-origin-residence-institution"
+    },
+    {
+      "text": "Un treno diretto a Venezia è fermo.",
+      "mention": "Venezia",
+      "expectedResult": "MENTION",
+      "expectedRuleId": "it-destination"
+    },
+    {
+      "text": "Roma: aggiornamenti sulla politica nazionale.",
+      "mention": "Roma",
+      "expectedResult": "LOCAL_NEWS",
+      "expectedRuleId": "it-local-news-heading"
+    },
+    {
+      "text": "Il governo annuncia nuove misure.",
+      "mention": "Roma",
+      "expectedResult": "MENTION",
+      "expectedRuleId": null
+    },
+    {
+      "text": "Non un incendio a Roma, ma una simulazione.",
+      "mention": "Roma",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "it-negated-nominal-incident"
+    },
+    {
+      "text": "Non ci sarà una conferenza a Firenze.",
+      "mention": "Firenze",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "it-negated-scheduled-event"
+    },
+    {
+      "text": "La conferenza a Firenze è stata annullata.",
+      "mention": "Firenze",
+      "expectedResult": "NEGATED_EVENT_LOCATION",
+      "expectedRuleId": "it-cancelled-event-at-place"
+    },
+    {
+      "text": "Incendio all'Aquila.",
+      "mention": "Aquila",
+      "expectedResult": "POSSIBLE_EVENT_LOCATION",
+      "expectedRuleId": "it-incident-before-place"
+    }
+  ]
+}

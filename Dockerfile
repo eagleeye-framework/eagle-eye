@@ -7,6 +7,7 @@ COPY --chmod=0755 mvnw ./mvnw
 COPY docs/schemas/ ./docs/schemas/
 COPY docs/*-raw-reports-*.asyncapi.yaml ./docs/
 COPY docs/examples/collector-raw-report.json ./docs/examples/
+COPY docs/research/poland-event-location-rules.json docs/research/italy-event-location-rules.json ./docs/research/
 COPY tools/model-generation/package*.json tools/model-generation/generate-models.cjs ./tools/model-generation/
 COPY src/ src/
 RUN ./mvnw -B -ntp verify
