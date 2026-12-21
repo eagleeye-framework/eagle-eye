@@ -560,3 +560,24 @@ article event evidence. Configured locality inflections participate in lookup.
 See [the public lookup contract](docs/contracts/place-lookup.md). The country API
 must be deployed before the companion Gateway and frontend. Existing GeoNames
 imports are required; no reimport/migration or external geocoder is introduced.
+
+### Latest/history and place information contracts
+
+`FeedTimelineApi` declares `/api/feeds/latest` and `/api/feeds/history` with
+`PublishedFeed` items containing the existing observation and normalized `publishedAt`.
+Latest defaults to ten items; History defaults to twenty. These country interfaces
+include a live `/api/feeds/latest` route wired through FeedService. The repository implements the
+Latest query using shared publication parsing, seven-day filtering and publication
+ordering before pagination. History remains scaffold only. Latest sorts matching
+observations in memory; an indexed publication date is future scalability work.
+The companion Gateway combines configured countries into one chronological list,
+with ten items total by default and cursors bound to one publication-window anchor.
+This is provisional top news, with importance scoring reserved for later work.
+See [the timeline contract](docs/contracts/feed-timeline.md) for ordering, seven-day
+boundaries and continuation limits. History and place information still require
+country implementations before the corresponding Gateway routes can return data.
+
+`PlaceInformationApi` declares `GET /api/places/{placeId}/about?nationId=it&language=it`
+and a source-attributed `PlaceInformation` response for introduction/history/culture/
+travel tips. The Gateway forwards this request; the country implementation and
+Wikipedia integration remain future work. Existing routes are unchanged.
