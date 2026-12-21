@@ -21,7 +21,7 @@ public interface FeedMapper {
     @Mapping(target = "eventLocation", ignore = true)
     SourceDefinition toResponse(FeedHistoryEntry entry);
 
-    default PublishedFeed toPublishedResponse(FeedHistoryEntry entry) {
-        return new PublishedFeed(toResponse(entry), PublicationTime.parse(entry.article(), entry.rssItem()));
+    default PublishedFeed toPublishedResponse(SourceDefinition observation) {
+        return new PublishedFeed(observation, PublicationTime.parse(observation.article(), observation.rssItem()));
     }
 }
