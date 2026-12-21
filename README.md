@@ -352,7 +352,7 @@ use the shared actions. The pinned commit is reviewed in the shared actions PR.
 
 ## Next phase and handoff
 
-Updated 20 December 2026. This section records the owner's agreed scope so work
+Updated 21 December 2026. This section records the owner's agreed scope so work
 can resume in a new conversation. The items below describe future work unless
 listed in the completed baseline. Read each repository's `AGENTS.md` and inspect
 the working tree before making changes.
@@ -382,7 +382,8 @@ Selecting an area should give a current picture of local events, political
 developments, reported incidents and active public warnings, with links to the
 original sources. The owner used Ukraine and its war situation as an example of
 this experience. Dedicated Ukraine coverage belongs to a future phase. This
-phase focuses on Poland and starting Italian source integration.
+phase focuses on stabilizing the existing Poland/Italy services and completing
+Eagle Eye-owned read features. AI and event enrichment belong to a later phase.
 
 ### Current feed, automatic updates and history
 
@@ -400,42 +401,90 @@ phase focuses on Poland and starting Italian source integration.
 - Apply the current/history boundary consistently in the API, Gateway, feed,
   map and graph, including pagination and transitions as reports age.
 
-### Implementation order
+### Current phase: stabilize Eagle Eye and finish its read features
 
-1. **Agree on geographic and graph contracts.** Explain proposed matching and
-   relationship rules to the owner before implementing inference. Reuse place
-   aliases and existing location rules. Agree on fields for location precision,
-   source evidence, publication time and reported incident time. Keep collection
-   context, publisher geography and event location explicit throughout the flow.
-2. **Add live geographic markers.** Resolve sufficiently supported Polish city
-   locations in Eagle Eye, expose them through Gateway, and plot them in the
-   frontend. Label city-center coordinates as approximate. Keep ambiguous
-   locations available in the feed. Start verification with Bielsko-Biała and
-   Chorzów, including inflected names and aliases.
-3. **Expand Polish cities and local sources.** Add Chorzów, explicitly requested
-   by the owner, and further cities with relevant source coverage. Update the
-   frontend hierarchy, map centers and locality queries together. Preserve
-   parent-scoped country, region and city IDs.
-4. **Integrate Italian RSS sources.** Research and verify national and independent
-   outlets, regional newsrooms, municipal updates and civil-protection alerts.
-   Add region/city coverage in the collector and matching frontend choices. Check
-   actual feed responses with the existing parser and preserve source attribution.
-5. **Add politics and warnings.** Support political news, public-safety alerts,
-   weather warnings and transport disruptions relevant to the selected area.
-   Surface source, issue time, affected area, severity and validity period when
-   supplied. Agree on categorization and handling of expired alerts with the owner.
-6. **Implement real story graphs.** Connect related reports from different sources
-   using agreed event, location or topic relationships. Explain each connection
-   in the interface. Clicking a node should show headline, source, timestamp,
-   summary when available and original article link. Synchronize the selected
-   story across feed, map and graph. Preserve the underlying history observations.
-7. **Improve the frontend throughout the phase.** Refine navigation, geographic
-   selection, search, topic filters, loading/empty/error states, mobile layout
-   and keyboard access. Keep the dark slate-blue/lavender dashboard, coral
-   epicenter, light street basemap and visible provider attribution. Markers and
-   connections must follow geographic coordinates during panning and zooming.
-   Respect reduced motion. Include the current-feed and History views described
-   above, with automatic arrival of new reports.
+This order supersedes the earlier expansion-first plan. It is a roadmap, not
+permission to implement new inference, change contracts or modify a running host.
+The owner requested **roadmap only** for Wikipedia/place information on 21 December.
+
+1. **Stabilize collection-to-read behavior.** Verify Poland and Italy independently
+   through collection, Kafka consumption, Mongo storage and the country/Gateway APIs.
+   Keep collector source acquisition in the collector. In Eagle Eye, make storage,
+   validation, failure propagation and operational diagnostics predictable. Preserve
+   observations and document retry/replay/duplicate behavior; do not silently deduplicate,
+   migrate or delete history. Verify restarts and existing persistence configuration.
+2. **Finish general place navigation.** Use imported country-scoped names, aliases,
+   parent links and coordinates for every supported imported place, rather than adding
+   individual frontend city patches. Keep ambiguous choices, missing coordinates,
+   stale lookup responses and unavailable-country behavior explicit. Navigation is
+   independent of article event evidence and never creates an event marker by itself.
+3. **Integrate About this place, starting with Wikipedia.** Eagle Eye owns the
+   selected-place knowledge lookup and its response contract; Gateway exposes it
+   through configured country services, and the frontend renders the existing popup.
+   Resolve the correct encyclopedia entity using the selected registry place,
+   country and parent context; do not accept the first title match or an ambiguous
+   page. Preserve redirects and stable article/entity identifiers. Start with a
+   sourced introduction and original-page link, then expose history/culture content
+   where the source actually supplies it. Do not invent missing sections.
+   Wikipedia's [TextExtracts API](https://www.mediawiki.org/wiki/Extension:TextExtracts/en)
+   supports text extracts, and [Wikidata page properties/sitelinks](https://www.mediawiki.org/wiki/API:Presenting_Wikidata_knowledge)
+   can support entity identity and language links; agree the matching contract before
+   implementation. This is reference-content retrieval, not AI news enrichment.
+4. **Make place information dependable and attributable.** Plan language preference
+   and fallback, source URLs, article revision/retrieval timestamps, attribution and
+   applicable reuse-license details. Use bounded requests, caching, meaningful
+   application identification and error handling consistent with
+   [Wikimedia API access policy](https://www.mediawiki.org/wiki/Wikimedia_APIs/Access_policy).
+   Keep news/map use available during Wikipedia timeouts, missing pages or ambiguity.
+   Display supplied text safely. Travel tips are a subsequent part of About this place:
+   assess free, attributable travel sources such as Wikivoyage before choosing an API.
+   An encyclopedia introduction does not automatically supply tourism advice, current
+   opening hours, prices, accessibility details or live travel conditions.
+5. **Complete current-news and History reads.** Keep the seven-day publication-time
+   boundary consistent before pagination across country APIs, Gateway and frontend.
+   Add deliberate archive/date-range access to preserved older observations. Keep
+   search, aliases, source links, cursor continuation and unavailable-country errors
+   consistent. Investigate performance with growing history, but require an explicit
+   plan before introducing normalized publication fields or data migrations.
+6. **Finish presentation using available data.** Improve readable sidebar/popup
+   layouts, mobile behavior, keyboard focus, loading/empty/error states, geographic
+   selection and update behavior without resetting the user's reading position.
+   Topic/date/source filtering may consume existing agreed metadata; automatic topic
+   inference is not part of this phase. Keep the single map/graph switch and approximate
+   location labels. Show real relationships only when supplied; never fabricate nodes
+   or connections to fill the graph. Keep existing markers anchored during pan/zoom.
+
+### Responsibility split and deferred enrichment phase
+
+- **Collector:** source registries, polling, provider requests and raw observations.
+- **Eagle Eye:** country history/read APIs, registry place lookup, existing approved
+  conservative geographic projection, archive/search behavior, and future sourced
+  About this place retrieval. Do not add a new scoring/classification engine here.
+- **Gateway:** public routing/composition, validation, country provenance, cursors
+  and availability errors; preserve configured upstream boundaries.
+- **Frontend:** map/feed/graph presentation, sidebar and place popup, attribution,
+  explicit unresolved states, and accessibility. Do not infer event facts in the browser.
+- **Future shared enricher:** AI-assisted fact/context extraction, news importance
+  and event severity classification/scoring, automatic categorization, story/event
+  grouping and relationship creation, and inferred ongoing/resolved event state.
+  Agree its transport/persistence contracts and evidence policy separately after
+  Eagle Eye is stable. Existing raw storage must remain independent of enrichment.
+
+The [Italian JSON rulebook](docs/research/italy-news-event-rulebook.json) remains a
+disabled, unconnected draft for that later phase. Its patterns, levels, weights,
+time limits and activation require owner review; no values are approved implicitly.
+
+The initial global panel is intended for **ten hottest stories total across all
+available countries**, not a separate Top news section or ten per country. Ranking
+is deferred to enrichment, so retain **In development** instead of labeling an
+ordinary/latest feed as hottest. Ongoing events likewise remain **In development**
+until supported status data is supplied. Official alert metadata may be preserved
+and displayed as source-provided information, without inferring an active incident,
+severity or affected city from a recent article or warning mention.
+
+Dev/prod separation is a separate deferred task. When resumed, the requested
+mapping is automatic dev deployment from `develop` and production from `main`.
+No host environment, deployment workflow or secrets are changed by this roadmap.
 
 ### Verification and delivery
 
@@ -443,12 +492,19 @@ Verify a complete flow through an expanded Polish area, live feed results,
 supported map markers, coverage details, graph selection and global reset.
 Check mobile layout, marker anchoring, aliases, cursor continuation and unavailable
 sources. Verify at least one Italian locality through collection and the UI.
+For future place information, check ambiguous/localized names, page identity,
+language fallback, attribution, missing content, cache behavior and Wikipedia
+outages; a place-information failure must not block news browsing.
 Check reports just inside and outside the seven-day publication boundary, automatic arrival
 of a new report, an old report collected again, timestamp edge cases and access
 to older reports through History.
 Document each feature's live-data support and any remaining sample behavior.
 
-Create feature branches, run the checks required by each repository, commit,
+The owner currently runs test suites; do not execute them without a new instruction.
+The verification items above are acceptance criteria for future work, not permission
+to run tests or implement deferred features now.
+
+Create feature branches, perform the authorized checks for each repository, commit,
 push and open PRs. The owner approves merges. Publish releases after the relevant
 PRs merge, with reviewed notes describing changes and limitations. Collector and
 frontend tag workflows read `docs/releases/<tag>.md` when supplied and otherwise
@@ -560,3 +616,18 @@ article event evidence. Configured locality inflections participate in lookup.
 See [the public lookup contract](docs/contracts/place-lookup.md). The country API
 must be deployed before the companion Gateway and frontend. Existing GeoNames
 imports are required; no reimport/migration or external geocoder is introduced.
+
+### Draft Italian news/event rulebook
+
+[italy-news-event-rulebook.json](docs/research/italy-news-event-rulebook.json) is a
+standalone, disabled draft for owner review. It defines Italian wording/regexes,
+clause-scoped exclusions, required evidence and context guards, and candidate
+importance, severity and event-status classifications. It covers hazards, public
+services, health, transport, government/legal stages, economics and community news.
+Official warning levels remain separate from observed incidents and internal severity.
+
+The 31 candidate rules, eight context rules and 16 synthetic review examples are
+policy material only: no matcher, scorer, ingestion, runtime binding or migration
+is added. Unknown evidence stays unknown; grouping, weights, temporal thresholds
+and activation require explicit approval. It does not replace the existing
+Italian geographic matching file. Source references are recorded inside the JSON.
