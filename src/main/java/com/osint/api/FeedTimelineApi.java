@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import reactor.core.publisher.Flux;
 
-/** Timeline contracts; Latest is wired in FeedController, while History remains a definition. */
+/** Publication timeline contracts implemented by FeedController. */
 public interface FeedTimelineApi {
 
     /** Latest-publication read for the provisional top-news panel; no importance ranking. */
@@ -21,7 +21,7 @@ public interface FeedTimelineApi {
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "10") int size);
 
-    /** Proposed archive read; implementation must preserve the original stored observations. */
+    /** Archive read preserving original stored observations. */
     @GetMapping(value = "/api/feeds/history", produces = MediaType.APPLICATION_JSON_VALUE)
     Flux<PublishedFeed> history(
             @RequestParam("nationId") String nationId,

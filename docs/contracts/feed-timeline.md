@@ -1,9 +1,8 @@
 # Latest, history and place information contracts
 
-GET `/api/feeds/latest` is wired through `FeedController` to
-`FeedService.retrieveTopLatestNews` and the existing repository. Its response is an
-array of `PublishedFeed` items compatible with the Gateway timeline client.
-History and place-information APIs remain interface definitions only.
+GET `/api/feeds/latest` and `/api/feeds/history` are wired through `FeedController`,
+`FeedService` and the existing repository. Both return `PublishedFeed` arrays for
+Gateway cross-country composition. Place information remains an interface only.
 Existing feed and place lookup routes stay unchanged.
 
 | Country API | Gateway API | Purpose | Default size |
@@ -22,7 +21,7 @@ ID descending. Apply filters before pagination. Keep original source fields inta
 Timeline semantics:
 
 - Use RSS `pubDate` / provider publication time, never `collectedAt`, for age.
-- Include Latest publications in `[asOf - 7 days, asOf]`; History is strictly older
+- Include Latest publications in `[asOf - 24 hours, asOf]`; History is strictly older
   than that cutoff. Missing `asOf` means current time. Reject future request anchors.
 - Exclude missing, invalid, timezone-free or future publication timestamps from both
   timelines rather than silently treating them as archived.
@@ -31,11 +30,15 @@ Timeline semantics:
 
 `FeedHistoryRepository.latest(...)` is inherited from its existing custom fragment.
 It applies literal keyword and area filters in Mongo, then parses publication dates,
-filters the seven-day window, sorts by publication time/ID and paginates in memory.
+filters the 24-hour window, sorts by publication time/ID and paginates in memory.
 The parser is shared with the existing search; no stored fields or data are changed.
 This requires buffering all matching observations before sorting and is unsuitable
 for unbounded large histories without a future indexed publication-date field.
-History queries and History/place-information controller wiring are not implemented.
+Latest and History share parsing, sorting and pagination. Current searches retain
+collection ordering. History reuses existing locality lookup/rules before paging;
+its keyword path reads archived observations instead of returning current news.
+There is no arbitrary 30-day archive limit, deletion or data migration.
+Place-information controller wiring is not implemented.
 
 ## Gateway composition
 

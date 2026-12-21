@@ -90,11 +90,49 @@ class FeedHistorySearchTest {
                 java.util.Map.of("publishedAt", providerDate), com.osint.model.AllNewsApiArticle.class);
         var rows = List.of(rss("rss", rssDate, now),
                 FeedHistoryEntry.builder().id("api").article(article).build(),
-                rss("within-week", now.minus(Duration.ofDays(3)).toString(), now),
+                rss("outside-day", now.minus(Duration.ofDays(3)).toString(), now),
                 rss("no-timezone", providerDate.substring(0, 19), now));
         var result = repository(new AtomicReference<>(), Flux.fromIterable(rows))
                 .search(null, null, null, null, Pageable.unpaged()).map(FeedHistoryEntry::id).collectList().block();
-        assertEquals(List.of("rss", "api", "within-week"), result);
+        assertEquals(List.of("rss", "api"), result);
+    }
+
+    @Test
+    void latestAndHistorySplitExactlyAt24HoursUsingPublicationTime() {
+        var anchor = Instant.parse("2026-01-03T12:00:00Z");
+        var cutoff = anchor.minus(Duration.ofDays(1));
+        var rows = Flux.just(rss("old-a", cutoff.minusSeconds(1).toString(), anchor),
+                rss("current", anchor.minusSeconds(10).toString(), anchor),
+                rss("boundary", cutoff.toString(), anchor),
+                rss("old-z", cutoff.minusSeconds(1).toString(), anchor),
+                rss("ancient", anchor.minus(Duration.ofDays(90)).toString(), anchor),
+                rss("missing", null, anchor), rss("invalid", "bad date", anchor),
+                rss("future", anchor.plusSeconds(1).toString(), anchor));
+        var repository = repository(new AtomicReference<>(), rows);
+        assertEquals(List.of("current", "boundary"), repository.latest("pl", null, null, null, anchor,
+                Pageable.unpaged()).map(FeedHistoryEntry::id).collectList().block());
+        assertEquals(List.of("old-z", "old-a", "ancient"), repository.history("pl", null, null, null, anchor,
+                Pageable.unpaged()).map(FeedHistoryEntry::id).collectList().block());
+        assertEquals(List.of("old-a"), repository.history("pl", null, null, null, anchor,
+                PageRequest.of(1, 1)).map(FeedHistoryEntry::id).collectList().block());
+    }
+
+    @Test
+    void historyAppliesAreaAndLiteralKeywordWithoutMongoPaginationOrCollectionSorting() {
+        var captured = new AtomicReference<Query>();
+        repository(captured).history("it", "lazio", "roma", ".*", Instant.parse("2026-01-03T12:00:00Z"),
+                PageRequest.of(2, 5)).blockLast();
+        var query = captured.get();
+        assertEquals("it", query.getQueryObject().getString("requestedArea.nationId"));
+        assertEquals("lazio", query.getQueryObject().getString("requestedArea.regionId"));
+        assertEquals("roma", query.getQueryObject().getString("requestedArea.cityId"));
+        var alternatives = query.getQueryObject().getList("$or", Document.class);
+        var pattern = (Pattern) alternatives.getFirst().values().iterator().next();
+        assertTrue(pattern.matcher("literal .* keyword").find());
+        assertFalse(pattern.matcher("anything").find());
+        assertEquals(0, query.getSkip());
+        assertEquals(0, query.getLimit());
+        assertTrue(query.getSortObject().isEmpty());
     }
 
     private FeedHistoryEntry rss(String id, String pubDate, Instant collectedAt) {
