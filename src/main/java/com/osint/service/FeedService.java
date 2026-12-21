@@ -24,6 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.io.File;
 import java.time.Duration;
+import java.time.Instant;
 import java.text.Normalizer;
 import java.text.BreakIterator;
 import java.util.ArrayList;
@@ -52,6 +53,13 @@ public class FeedService {
     public Mono<PlaceLookupResult> lookupPlaces(String country, String keyword, PlaceType type, String region) {
         return Mono.fromCallable(() -> placeService.lookup(country, keyword, type, region, loadLocationRules(false)))
                 .subscribeOn(Schedulers.boundedElastic());
+    }
+
+    public Flux<FeedHistoryEntry> retrieveTopLatestNews(String nationId, String regionId, String cityId,
+                                                       String keyword, Instant asOf, int page, int size) {
+
+        var pageable = PageRequest.of(page, size);
+        return repository.latest(nationId, regionId, cityId, keyword, asOf, pageable);
     }
 
     /** Searches this instance's history using optional collection-area and text filters. */
