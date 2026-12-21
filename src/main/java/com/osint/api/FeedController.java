@@ -1,6 +1,7 @@
 package com.osint.api;
 
 import com.osint.mapper.FeedMapper;
+import com.osint.db.model.FeedHistoryEntry;
 import com.osint.model.PublishedFeed;
 import com.osint.model.SourceDefinition;
 import com.osint.service.FeedService;
@@ -28,16 +29,14 @@ public class FeedController implements FeedTimelineApi {
     public Flux<PublishedFeed> latest(String nationId, String regionId, String cityId, String keyword,
                                       Instant asOf, int page, int size) {
         validateTimeline(nationId, regionId, cityId, keyword, asOf, page, size);
-        return service.retrieveTopLatestNews(nationId, regionId, cityId, keyword, asOf, page, size)
-                .map(mapper::toPublishedResponse);
+        return locateTimeline(service.retrieveTopLatestNews(nationId, regionId, cityId, keyword, asOf, page, size));
     }
 
     @Override
     public Flux<PublishedFeed> history(String nationId, String regionId, String cityId, String keyword,
                                        Instant asOf, int page, int size) {
         validateTimeline(nationId, regionId, cityId, keyword, asOf, page, size);
-        return service.retrieveHistoryNews(nationId, regionId, cityId, keyword, asOf, page, size)
-                .map(mapper::toPublishedResponse);
+        return locateTimeline(service.retrieveHistoryNews(nationId, regionId, cityId, keyword, asOf, page, size));
     }
 
     @GetMapping(value = "/api/feeds/search", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -61,6 +60,10 @@ public class FeedController implements FeedTimelineApi {
         validatePagination(page, size);
         return service.locateFeeds(service.searchFeeds(nationId, regionId, cityId, keyword, page, size)
                 .map(mapper::toResponse));
+    }
+
+    private Flux<PublishedFeed> locateTimeline(Flux<FeedHistoryEntry> history) {
+        return service.locateFeeds(history.map(mapper::toResponse)).map(mapper::toPublishedResponse);
     }
 
     private static void validateTimeline(String nationId, String regionId, String cityId, String keyword,

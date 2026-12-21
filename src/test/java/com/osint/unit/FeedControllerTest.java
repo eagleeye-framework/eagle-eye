@@ -170,6 +170,53 @@ class FeedControllerTest {
         }
     }
 
+    @Test
+    void timelineRoutesEnrichThePageBeforeWrappingPublicationMetadata() {
+        var timestamp = "Thu, 01 Jan 2026 10:00:00 +0100";
+        var located = FeedHistoryEntry.builder().id("located")
+                .rssItem(new com.osint.model.RssItem("Szkolenie", null,
+                        "W Bielsku-Białej odbyło się szkolenie.", timestamp, null)).build();
+        var unlocated = FeedHistoryEntry.builder().id("unlocated")
+                .rssItem(new com.osint.model.RssItem("Raport bez lokalizacji", null, null, timestamp, null)).build();
+        var queries = new AtomicInteger();
+        var repository = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {
+                    assertTrue(List.of("latest", "history").contains(method.getName()));
+                    queries.incrementAndGet();
+                    return Flux.just(located, unlocated);
+                });
+        var placeQueries = new AtomicInteger();
+        var places = (com.osint.db.repository.PlaceRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{com.osint.db.repository.PlaceRepository.class}, (proxy, method, args) -> {
+                    assertEquals("findAllById", method.getName());
+                    placeQueries.incrementAndGet();
+                    return List.of(com.osint.db.model.Place.builder().geoId("3103402").name("Bielsko-Biała")
+                            .countryCode("PL").placeType(com.osint.db.model.PlaceType.LOCALITY)
+                            .latitude(49.8224).longitude(19.0469).build());
+                });
+        var service = new FeedService(repository, JsonMapper.builder().build(), new com.osint.service.PlaceService(places));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "locationRulesFile",
+                "docs/research/poland-event-location-rules.json");
+        try (var context = new AnnotationConfigApplicationContext("com.osint.mapper")) {
+            var client = WebTestClient.bindToController(new FeedController(service, context.getBean(FeedMapper.class))).build();
+            for (var route : List.of("latest", "history")) {
+                var response = client.get().uri("/api/feeds/" + route + "?nationId=pl").exchange()
+                        .expectStatus().isOk().expectBody().returnResult();
+                var items = JsonMapper.builder().build().readTree(response.getResponseBody());
+                assertEquals(2, items.size());
+                assertEquals("located", items.get(0).get("observation").get("id").asString());
+                var location = items.get(0).get("observation").get("eventLocation");
+                assertEquals("3103402", location.get("placeId").asString());
+                assertEquals("CITY_CENTER", location.get("precision").asString());
+                assertEquals("DESCRIPTION", location.get("evidence").get("field").asString());
+                assertEquals("2026-01-01T09:00:00Z", items.get(0).get("publishedAt").asString());
+                assertTrue(items.get(1).get("observation").get("eventLocation").isNull());
+            }
+        }
+        assertEquals(2, queries.get(), "One history query per endpoint");
+        assertEquals(2, placeQueries.get(), "One candidate lookup per page");
+    }
+
     private WebTestClient client(FeedMapper mapper, Flux<FeedHistoryEntry> history, AtomicInteger calls) {
         return client(mapper, history, calls, 0, 20);
     }

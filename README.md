@@ -585,3 +585,15 @@ Timeline sorting buffers matching observations in memory. An indexed publication
 field and snapshot pagination remain future work; no migration is introduced here.
 `PlaceInformationApi` still only declares `/api/places/{placeId}/about` and its
 source-attributed DTO. Wikipedia content and the future enricher are not implemented.
+
+
+### Timeline geographic markers
+
+Latest and History now call the existing page-level event-location enrichment before
+wrapping observations with normalized publication time. This fixes missing map markers
+in the global Top news view while preserving order, dates and ambiguous reports.
+The frontend shows identified city/country names and source attribution. Reports
+without a supported city show country coverage; no topic or event coordinates are
+inferred from collection context. Deploy country services before the companion frontend.
+Country GeoNames imports and the correct `EAGLE_EYE_LOCATION_RULES_FILE` are required.
+No rule changes, new geocoder or ongoing-event classification is added.

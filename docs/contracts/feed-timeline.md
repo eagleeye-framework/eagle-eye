@@ -4,6 +4,10 @@ GET `/api/feeds/latest` and `/api/feeds/history` are wired through `FeedControll
 `FeedService` and the existing repository. Both return `PublishedFeed` arrays for
 Gateway cross-country composition. Place information remains an interface only.
 Existing feed and place lookup routes stay unchanged.
+Latest and History now enrich the bounded page with the existing location rules
+before publication wrapping. They preserve observation order, original timestamp
+strings and reports without a supported city; only eligible cities receive
+`observation.eventLocation`. Gateway passes this field through unchanged.
 
 | Country API | Gateway API | Purpose | Default size |
 | --- | --- | --- | --- |
