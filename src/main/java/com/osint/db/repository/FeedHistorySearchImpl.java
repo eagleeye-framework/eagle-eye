@@ -12,7 +12,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import reactor.core.publisher.Flux;
 
-/** Filters publication recency before paging while retaining Mongo observation ordering. */
+/** Publication timelines share date handling; legacy search retains Mongo observation ordering. */
 public class FeedHistorySearchImpl implements FeedHistorySearch {
     private final ReactiveMongoOperations template;
 
@@ -20,26 +20,40 @@ public class FeedHistorySearchImpl implements FeedHistorySearch {
         this.template = template;
     }
 
+    private static final Duration CURRENT_WINDOW = Duration.ofDays(1);
+    private static final Comparator<PublishedEntry> PUBLICATION_ORDER =
+            Comparator.comparing(PublishedEntry::publishedAt).reversed()
+                    .thenComparing(item -> item.feed().id(), Comparator.nullsLast(Comparator.reverseOrder()));
+
     @Override
     public Flux<FeedHistoryEntry> latest(String nationId, String regionId, String cityId,
                                          String keyword, Instant asOf, Pageable pageable) {
+        return timeline(matchingQuery(nationId, regionId, cityId, keyword), asOf, pageable, false);
+    }
+
+    @Override
+    public Flux<FeedHistoryEntry> history(String nationId, String regionId, String cityId,
+                                          String keyword, Instant asOf, Pageable pageable) {
+        return timeline(matchingQuery(nationId, regionId, cityId, keyword), asOf, pageable, true);
+    }
+
+    private Flux<FeedHistoryEntry> timeline(Query query, Instant asOf, Pageable pageable, boolean history) {
         return Flux.defer(() -> {
             var now = Instant.now();
             var anchor = asOf == null ? now : asOf;
             if (anchor.isAfter(now)) return Flux.error(new IllegalArgumentException("asOf must not be in the future"));
-            var cutoff = anchor.minus(Duration.ofDays(7));
-            var matches = template.find(matchingQuery(nationId, regionId, cityId, keyword), FeedHistoryEntry.class)
+            var cutoff = anchor.minus(CURRENT_WINDOW);
+            var matches = template.find(query, FeedHistoryEntry.class)
                     .handle((FeedHistoryEntry feed, reactor.core.publisher.SynchronousSink<PublishedEntry> sink) -> {
-                        var published = publicationTime(feed);
-                        if (published != null && !published.isBefore(cutoff) && !published.isAfter(anchor)) {
+                        var published = PublicationTime.parse(feed.article(), feed.rssItem());
+                        if (published != null && (history ? published.isBefore(cutoff)
+                                : !published.isBefore(cutoff) && !published.isAfter(anchor))) {
                             sink.next(new PublishedEntry(feed, published));
                         }
                     })
-                    .sort(Comparator.comparing(PublishedEntry::publishedAt).reversed()
-                            .thenComparing(item -> item.feed().id(), Comparator.nullsLast(Comparator.reverseOrder())))
+                    .sort(PUBLICATION_ORDER)
                     .map(PublishedEntry::feed);
-            return pageable.isPaged()
-                    ? matches.skip(pageable.getOffset()).take(pageable.getPageSize()) : matches;
+            return paginate(matches, pageable);
         });
     }
 
@@ -48,20 +62,21 @@ public class FeedHistorySearchImpl implements FeedHistorySearch {
                                          String keyword, Pageable pageable) {
         return Flux.defer(() -> {
             var now = Instant.now();
-            var cutoff = now.minus(Duration.ofDays(7));
+            var cutoff = now.minus(CURRENT_WINDOW);
             var query = matchingQuery(nationId, regionId, cityId, keyword).with(pageable.getSort());
-            // Stored publication strings mix RFC 1123 and offset ISO formats. Filter the
-            // streamed observations before paging without guessing a timezone or migrating history.
+            // Legacy reads retain collection ordering, with publication filtering before paging.
             var matches = template.find(query, FeedHistoryEntry.class)
-                    .filter(feed -> publishedWithin(feed, cutoff, now));
-            return pageable.isPaged()
-                    ? matches.skip(pageable.getOffset()).take(pageable.getPageSize()) : matches;
+                    .filter(feed -> {
+                        var published = PublicationTime.parse(feed.article(), feed.rssItem());
+                        return published != null && !published.isBefore(cutoff) && !published.isAfter(now);
+                    });
+            return paginate(matches, pageable);
         });
     }
 
-    private boolean publishedWithin(FeedHistoryEntry feed, Instant cutoff, Instant now) {
-        var published = publicationTime(feed);
-        return published != null && !published.isBefore(cutoff) && !published.isAfter(now);
+    private Flux<FeedHistoryEntry> paginate(Flux<FeedHistoryEntry> matches, Pageable pageable) {
+        return pageable.isPaged()
+                ? matches.skip(pageable.getOffset()).take(pageable.getPageSize()) : matches;
     }
 
     private Query matchingQuery(String nationId, String regionId, String cityId, String keyword) {
@@ -79,12 +94,6 @@ public class FeedHistorySearchImpl implements FeedHistorySearch {
                     Criteria.where("rssItem.description").regex(literal, "i")));
         }
         return query;
-    }
-
-    private Instant publicationTime(FeedHistoryEntry feed) {
-        var timestamp = feed.article() != null ? feed.article().publishedAt()
-                : feed.rssItem() != null ? feed.rssItem().pubDate() : null;
-        return PublicationTime.parse(timestamp);
     }
 
     private record PublishedEntry(FeedHistoryEntry feed, Instant publishedAt) { }

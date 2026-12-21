@@ -3,6 +3,8 @@ package com.osint.mapper;
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.model.SourceDefinition;
 import com.osint.model.RawReport;
+import com.osint.model.PublishedFeed;
+import com.osint.model.PublicationTime;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.MappingConstants;
@@ -18,4 +20,8 @@ public interface FeedMapper {
 
     @Mapping(target = "eventLocation", ignore = true)
     SourceDefinition toResponse(FeedHistoryEntry entry);
+
+    default PublishedFeed toPublishedResponse(FeedHistoryEntry entry) {
+        return new PublishedFeed(toResponse(entry), PublicationTime.parse(entry.article(), entry.rssItem()));
+    }
 }

@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -57,37 +58,47 @@ public class FeedService {
 
     public Flux<FeedHistoryEntry> retrieveTopLatestNews(String nationId, String regionId, String cityId,
                                                        String keyword, Instant asOf, int page, int size) {
-
-        var pageable = PageRequest.of(page, size);
-        return repository.latest(nationId, regionId, cityId, keyword, asOf, pageable);
+        return repository.latest(nationId, regionId, cityId, keyword, asOf, PageRequest.of(page, size));
     }
 
     /** Searches this instance's history using optional collection-area and text filters. */
     public Flux<FeedHistoryEntry> searchFeeds(String nationId, String regionId, String cityId,
                                               String keyword, int page, int size) {
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "collectedAt", "id"));
-        if (keyword == null) {
-            return repository.search(nationId, regionId, cityId, null, pageable);
-        }
+        return searchWithLocationRules(keyword, pageable,
+                (term, paging) -> repository.search(nationId, regionId, cityId, term, paging));
+    }
 
-        return Flux.defer(() -> searchByKeyword(nationId, regionId, cityId, keyword, pageable))
+    public Flux<FeedHistoryEntry> retrieveHistoryNews(String nationId, String regionId, String cityId,
+                                                     String keyword, Instant asOf, int page, int size) {
+        return Flux.defer(() -> {
+            var anchor = asOf == null ? Instant.now() : asOf;
+            return searchWithLocationRules(keyword, PageRequest.of(page, size),
+                    (term, paging) -> repository.history(nationId, regionId, cityId, term, anchor, paging));
+        });
+    }
+
+    private Flux<FeedHistoryEntry> searchWithLocationRules(String keyword, Pageable pageable,
+            BiFunction<String, Pageable, Flux<FeedHistoryEntry>> reader) {
+        if (keyword == null) return reader.apply(null, pageable);
+        return Flux.defer(() -> searchByKeyword(keyword, pageable, reader))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
-    private Flux<FeedHistoryEntry> searchByKeyword(String nationId, String regionId, String cityId,
-                                                   String keyword, Pageable pageable) {
+    private Flux<FeedHistoryEntry> searchByKeyword(String keyword, Pageable pageable,
+            BiFunction<String, Pageable, Flux<FeedHistoryEntry>> reader) {
         var directPlaces = placeService.search(keyword);
         var rules = loadLocationRules(!directPlaces.isEmpty());
         if (rules == null) {
-            return repository.search(nationId, regionId, cityId, keyword, pageable);
+            return reader.apply(keyword, pageable);
         }
 
         var places = placeService.includeConfiguredAlias(keyword, rules, directPlaces);
         log.debug("Keyword lookup matched {} localities", places.size());
         if (places.isEmpty()) {
-            return repository.search(nationId, regionId, cityId, keyword, pageable);
+            return reader.apply(keyword, pageable);
         }
-        return repository.search(nationId, regionId, cityId, null, Pageable.unpaged(pageable.getSort()))
+        return reader.apply(null, Pageable.unpaged(pageable.getSort()))
                 .buffer(pageable.getPageSize())
                 .concatMapIterable(feeds -> matchFeeds(feeds, places, rules))
                 .skip(pageable.getOffset())

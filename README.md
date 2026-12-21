@@ -208,7 +208,7 @@ For Poland, copy the supplied JSON to `/opt/eagle-eye/location-rules/pl.json` an
 Configure each country instance with its own rules file. The mount requires the host
 directory to exist and disables automatic directory creation.
 Pagination is applied after alias matching, retaining the existing collection-time/ID
-sort and seven-day publication window. For example, searching `Bytom` includes
+sort and 24-hour publication window. For example, searching `Bytom` includes
 `Nowoczesna proteza nadgarstka po raz pierwszy w Bytomiu` through the configured
 `Bytomiu` alias even without an event-rule match. Plain mentions, institutional references
 and reports negating an event remain searchable; inclusion does not establish event geography.
@@ -386,15 +386,15 @@ phase focuses on Poland and starting Italian source integration.
 
 ### Current feed, automatic updates and history
 
-- The main feed shows reports from a rolling seven-day publication window.
+- The main feed shows reports from a rolling 24-hour publication window.
 - Newly available reports should appear automatically. Define the update
   mechanism and expected delivery delay during implementation. Preserve the
   user's current selection and reading position as updates arrive.
-- Reports older than seven days belong in a dedicated **History** section, with
+- Reports older than 24 hours belong in a dedicated **History** section, with
   geographic, topic, search and date-range filters. Aging out of the current feed
   preserves stored history and access to the original source.
 - Use RSS `pubDate` or provider `article.publishedAt`, never `collectedAt`, for
-  the rolling seven-day cutoff. Exclude missing, invalid, timezone-free and future
+  the rolling 24-hour cutoff. Exclude missing, invalid, timezone-free and future
   publication dates. Preserve original timestamp strings.
   Recollecting an old article must not by itself make that article current again.
 - Apply the current/history boundary consistently in the API, Gateway, feed,
@@ -443,7 +443,7 @@ Verify a complete flow through an expanded Polish area, live feed results,
 supported map markers, coverage details, graph selection and global reset.
 Check mobile layout, marker anchoring, aliases, cursor continuation and unavailable
 sources. Verify at least one Italian locality through collection and the UI.
-Check reports just inside and outside the seven-day publication boundary, automatic arrival
+Check reports just inside and outside the 24-hour publication boundary, automatic arrival
 of a new report, an old report collected again, timestamp edge cases and access
 to older reports through History.
 Document each feature's live-data support and any remaining sample behavior.
@@ -483,7 +483,7 @@ and the Contabo deployment conventions.
 Current-feed searches use RSS `rssItem.pubDate` or provider `article.publishedAt`.
 Supported inputs are RFC 1123 RSS dates, ISO offset timestamps and the provider's
 `yyyy-MM-dd HH:mm:ss+HH:mm` form. No JVM timezone or collection-time fallback is used.
-The window is inclusive from seven days ago through request time; unknown or future
+The window is inclusive from 24 hours ago through request time; unknown or future
 publication dates are excluded. History records and original timestamps remain intact.
 
 Mongo applies area/text predicates and the existing `collectedAt`, `id` descending
@@ -491,8 +491,7 @@ sort. Publication strings are parsed in the reactive stream **before** page offs
 and limit, so old recollected reports do not consume page slots. This can scan many
 observations as history grows; an indexed normalized publication field would require
 a separately agreed storage change. Gateway inherits the country API filter. The
-frontend independently expires visible stories every minute. History browsing remains
-planned; this change adds no deletion or migration.
+frontend independently expires visible stories every minute. History browsing is available through `/api/feeds/history`; this change adds no deletion or migration.
 
 ### Official-source research handoff (20 December 2026)
 
@@ -563,21 +562,26 @@ imports are required; no reimport/migration or external geocoder is introduced.
 
 ### Latest/history and place information contracts
 
-`FeedTimelineApi` declares `/api/feeds/latest` and `/api/feeds/history` with
-`PublishedFeed` items containing the existing observation and normalized `publishedAt`.
-Latest defaults to ten items; History defaults to twenty. These country interfaces
-include a live `/api/feeds/latest` route wired through FeedService. The repository implements the
-Latest query using shared publication parsing, seven-day filtering and publication
-ordering before pagination. History remains scaffold only. Latest sorts matching
-observations in memory; an indexed publication date is future scalability work.
-The companion Gateway combines configured countries into one chronological list,
-with ten items total by default and cursors bound to one publication-window anchor.
-This is provisional top news, with importance scoring reserved for later work.
-See [the timeline contract](docs/contracts/feed-timeline.md) for ordering, seven-day
-boundaries and continuation limits. History and place information still require
-country implementations before the corresponding Gateway routes can return data.
+`FeedController` implements `FeedTimelineApi`: `/api/feeds/latest` defaults to ten
+items and `/api/feeds/history` to twenty. Both return `PublishedFeed` items containing
+the existing observation projection and normalized `publishedAt`. Latest covers
+`[asOf - 24 hours, asOf]`; History is strictly older than that cutoff, without a
+30-day limit. This chronological Latest view is temporary; importance ranking
+belongs to the future enricher. Missing/invalid publication dates are excluded.
 
-`PlaceInformationApi` declares `GET /api/places/{placeId}/about?nationId=it&language=it`
-and a source-attributed `PlaceInformation` response for introduction/history/culture/
-travel tips. The Gateway forwards this request; the country implementation and
-Wikipedia integration remain future work. Existing routes are unchanged.
+Shared repository code handles publication parsing, timeline sorting and pagination.
+Shared service code preserves locality-rule matching for current and archived searches.
+The history keyword path stays in the archive. Controller validation and mapping are
+also shared. Existing `/api/feeds` and `/api/feeds/search` retain collection ordering;
+the owner's requested current window is 24 hours. Original source values stay intact.
+
+The companion Gateway merges country pages and retains normalized timestamps. The
+frontend opens History in a modal window with country/place scope, local keyword
+search, paging and original coverage. Ongoing events has a separate development
+modal. Deploy country services, then Gateway, then frontend; APISIX routes remain
+host-managed. See [the timeline contract](docs/contracts/feed-timeline.md).
+
+Timeline sorting buffers matching observations in memory. An indexed publication
+field and snapshot pagination remain future work; no migration is introduced here.
+`PlaceInformationApi` still only declares `/api/places/{placeId}/about` and its
+source-attributed DTO. Wikipedia content and the future enricher are not implemented.

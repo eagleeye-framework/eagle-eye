@@ -122,6 +122,54 @@ class FeedControllerTest {
         }
     }
 
+    @Test
+    void timelineRoutesForwardKeywordAnchorAndDefaultsAndReturnNormalizedDates() {
+        var anchor = Instant.parse("2026-01-03T12:00:00Z");
+        var timestamp = "Thu, 01 Jan 2026 10:00:00 +0100";
+        for (var route : List.of("latest", "history")) {
+            var repository = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> {
+                        assertEquals(route, method.getName());
+                        assertEquals("pl", args[0]);
+                        assertEquals("fire.*", args[3]);
+                        assertEquals(anchor, args[4]);
+                        var pageable = (org.springframework.data.domain.Pageable) args[5];
+                        assertEquals(0, pageable.getPageNumber());
+                        assertEquals(route.equals("latest") ? 10 : 20, pageable.getPageSize());
+                        return Flux.just(FeedHistoryEntry.builder().id("report")
+                                .rssItem(new com.osint.model.RssItem("Title", null, null, timestamp, null)).build());
+                    });
+            try (var context = new AnnotationConfigApplicationContext("com.osint.mapper")) {
+                var client = WebTestClient.bindToController(new FeedController(
+                        new FeedService(repository, JsonMapper.builder().build(), TestPlaces.empty()),
+                        context.getBean(FeedMapper.class))).build();
+                var response = client.get().uri("/api/feeds/" + route
+                        + "?nationId=pl&keyword=fire.*&asOf=" + anchor).exchange()
+                        .expectStatus().isOk().expectBody().returnResult();
+                var item = JsonMapper.builder().build().readTree(response.getResponseBody()).get(0);
+                assertEquals("2026-01-01T09:00:00Z", item.get("publishedAt").asString());
+                assertEquals(timestamp, item.get("observation").get("rssItem").get("pubDate").asString());
+            }
+        }
+    }
+
+    @Test
+    void timelineRoutesRejectInvalidInputsBeforeQueryingHistory() {
+        try (var context = new AnnotationConfigApplicationContext("com.osint.mapper")) {
+            var calls = new AtomicInteger();
+            var client = client(context.getBean(FeedMapper.class), Flux.empty(), calls);
+            for (var route : List.of("latest", "history")) {
+                for (var query : List.of("nationId=", "nationId=pl&cityId=roma", "nationId=pl&keyword=%20",
+                        "nationId=pl&page=-1", "nationId=pl&size=101", "nationId=pl&asOf=invalid",
+                        "nationId=pl&asOf=" + Instant.now().plusSeconds(3600))) {
+                    client.get().uri(java.net.URI.create("/api/feeds/" + route + "?" + query))
+                            .exchange().expectStatus().isBadRequest();
+                }
+            }
+            assertEquals(0, calls.get());
+        }
+    }
+
     private WebTestClient client(FeedMapper mapper, Flux<FeedHistoryEntry> history, AtomicInteger calls) {
         return client(mapper, history, calls, 0, 20);
     }
