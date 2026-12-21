@@ -560,3 +560,18 @@ article event evidence. Configured locality inflections participate in lookup.
 See [the public lookup contract](docs/contracts/place-lookup.md). The country API
 must be deployed before the companion Gateway and frontend. Existing GeoNames
 imports are required; no reimport/migration or external geocoder is introduced.
+
+### Draft Italian news/event rulebook
+
+[italy-news-event-rulebook.json](docs/research/italy-news-event-rulebook.json) is a
+standalone, disabled draft for owner review. It defines Italian wording/regexes,
+clause-scoped exclusions, required evidence and context guards, and candidate
+importance, severity and event-status classifications. It covers hazards, public
+services, health, transport, government/legal stages, economics and community news.
+Official warning levels remain separate from observed incidents and internal severity.
+
+The 31 candidate rules, eight context rules and 16 synthetic review examples are
+policy material only: no matcher, scorer, ingestion, runtime binding or migration
+is added. Unknown evidence stays unknown; grouping, weights, temporal thresholds
+and activation require explicit approval. It does not replace the existing
+Italian geographic matching file. Source references are recorded inside the JSON.

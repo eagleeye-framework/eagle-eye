@@ -1,0 +1,1598 @@
+{
+  "schemaVersion": 1,
+  "rulebookId": "italy-news-event-rulebook",
+  "status": "DRAFT_FOR_OWNER_REVIEW",
+  "enabled": false,
+  "runtimeIntegration": "NONE",
+  "countryCode": "IT",
+  "languageCode": "it",
+  "description": "Declarative candidate-evidence and classification policy for Italian-language news collected by Eagle Eye. No matcher, scorer or alert lifecycle processor is implemented by this file.",
+  "authority": {
+    "classificationLevels": "PROPOSED_PRODUCT_POLICY_NOT_AN_OFFICIAL_EMERGENCY_SCALE",
+    "approvalRequiredBeforeActivation": true,
+    "numericWeightsApproved": false
+  },
+  "defaults": {
+    "importance": "UNASSESSED",
+    "severity": "UNKNOWN",
+    "eventStatus": "UNKNOWN",
+    "confirmation": "SOURCE_REPORTED",
+    "score": null,
+    "noMatchingRule": "UNCLASSIFIED",
+    "unknownPredicate": "DO_NOT_PROMOTE"
+  },
+  "classificationLevels": {
+    "importance": {
+      "ROUTINE": "Routine coverage with no supported broader effects.",
+      "LOCAL_INTEREST": "Supported relevance to a local community.",
+      "SIGNIFICANT": "Supported consequences for public services, rights, livelihoods or a community.",
+      "HIGH": "Supported major public consequences or an actual nationally significant institutional action.",
+      "UNASSESSED": "Insufficient evidence to assign importance."
+    },
+    "severity": {
+      "LOW": "Explicitly reported limited observed harm.",
+      "MODERATE": "Reported meaningful disruption or damage.",
+      "HIGH": "Reported serious harm or consequential protective action.",
+      "CRITICAL": "Explicitly reported immediate danger to life.",
+      "UNKNOWN": "Consequences are not sufficiently established.",
+      "NOT_APPLICABLE": "The fact itself does not describe incident danger; other facts may still establish danger."
+    },
+    "eventStatus": [
+      "UNKNOWN",
+      "SCHEDULED",
+      "ONGOING",
+      "RESOLVED",
+      "CANCELLED",
+      "CONFLICTED"
+    ]
+  },
+  "matching": {
+    "regexDialect": "JAVA_PATTERN",
+    "javaPatternFlags": [
+      "CASE_INSENSITIVE",
+      "UNICODE_CASE",
+      "UNICODE_CHARACTER_CLASS"
+    ],
+    "normalization": {
+      "workingCopyOnly": true,
+      "unicode": "NFC",
+      "apostrophes": "NORMALIZE_CURLY_TO_STRAIGHT",
+      "whitespace": "COLLAPSE",
+      "html": "EXTRACT_VISIBLE_TEXT_EXCLUDING_SCRIPT_STYLE_AND_BOILERPLATE",
+      "preserveOriginalPayload": true
+    },
+    "inputs": [
+      "title",
+      "description",
+      "content_when_available"
+    ],
+    "matchUnit": "CLAUSE_OR_HEADLINE",
+    "phraseBoundaries": "WHOLE_UNICODE_WORD_SEQUENCES",
+    "allGroups": "ALL groups must match and refer to the SAME predicate/event/entity; evidence may span explicitly linked adjacent clauses, never unrelated sentences.",
+    "withinGroup": "Any phrase, regex or phrase in the named lexicon may create a candidate.",
+    "contextBeforeClassification": true,
+    "phraseMatchAloneIsSufficient": false,
+    "missingGuard": "DO_NOT_PROMOTE",
+    "evaluation": "Evaluate each occurrence and event facet independently; preserve supporting and conflicting evidence.",
+    "articleWideNegation": false,
+    "regexCapturePolicy": "Named captures are raw reported values, not verified counts or scoring thresholds.",
+    "evaluationOrder": [
+      "NORMALIZE_WORKING_COPY",
+      "FIND_CANDIDATES",
+      "BIND_CLAUSES_AND_EVENTS",
+      "APPLY_CONTEXT",
+      "VALIDATE_EVIDENCE",
+      "APPLY_REQUIRED_GUARDS",
+      "RETAIN_CLASSIFICATION_CANDIDATES",
+      "REVIEW_CONFLICTS",
+      "SCORE_ONLY_AFTER_POLICY_APPROVAL"
+    ]
+  },
+  "evidencePolicy": {
+    "required": [
+      "sourceUrl",
+      "publisher",
+      "publishedAtOriginal",
+      "field",
+      "exactSupportingText",
+      "occurrenceOffsets",
+      "ruleId",
+      "assertion",
+      "temporalContext",
+      "subjectEventBinding"
+    ],
+    "requireWorkingCopyOffsetsAndOriginalSourceAnchor": true,
+    "assertionValues": [
+      "AFFIRMED",
+      "NEGATED",
+      "HYPOTHETICAL",
+      "QUESTION",
+      "UNCERTAIN",
+      "ATTRIBUTED_CLAIM"
+    ],
+    "temporalValues": [
+      "CURRENT",
+      "RECENT_PAST",
+      "HISTORICAL",
+      "FUTURE",
+      "UNRESOLVED"
+    ],
+    "quotedStatements": "Keep the speaker and attribution. A claim or denial in a quote is not independently verified.",
+    "claimsAreNotVerifiedFacts": true,
+    "missingPublicationTime": "UNRESOLVED_TIME",
+    "relativeDates": "Resolve only with explicit source publication time and timezone; never infer a default timezone.",
+    "collectedAtEstablishesPublicationOrEventTime": false,
+    "truncatedRss": "Leave absent facts unknown. Original free articles may be considered later only through an explicitly implemented and permitted retrieval path.",
+    "reuseAcrossIndependentEvents": false,
+    "currentConfirmationIsNotIndependentTruthVerification": true
+  },
+  "lexicons": {
+    "flood": [
+      "alluvione",
+      "allagamento",
+      "esondazione",
+      "inondazione"
+    ],
+    "fire": [
+      "incendio",
+      "rogo"
+    ],
+    "earthquake": [
+      "terremoto",
+      "scossa sismica",
+      "evento sismico"
+    ],
+    "landslide": [
+      "frana",
+      "smottamento",
+      "colata di fango"
+    ],
+    "legalInstrument": [
+      "legge",
+      "decreto-legge",
+      "decreto legislativo",
+      "regolamento",
+      "ordinanza"
+    ],
+    "ignoredImportanceBoosters": [
+      "ultimora",
+      "breaking news",
+      "shock",
+      "incredibile",
+      "clamoroso",
+      "panico",
+      "caos"
+    ],
+    "simulation": [
+      "esercitazione",
+      "simulazione",
+      "scenario ipotetico",
+      "prova di evacuazione"
+    ],
+    "historicalReference": [
+      "l'anno scorso",
+      "nel precedente decennio",
+      "a dieci anni dall'alluvione",
+      "anniversario del terremoto"
+    ],
+    "futureOrConditional": [
+      "potrebbe verificarsi",
+      "qualora si verificasse",
+      "in caso di",
+      "si ipotizza",
+      "rischio di",
+      "previsto per domani"
+    ],
+    "reportedScope": [
+      "comunale",
+      "provinciale",
+      "regionale",
+      "nazionale",
+      "in tutta Italia"
+    ]
+  },
+  "contextRules": [
+    {
+      "id": "it-negated-occurrence",
+      "phrases": [
+        "nessun ferito",
+        "nessuna vittima",
+        "nessuna evacuazione",
+        "non è stata ordinata l'evacuazione",
+        "non si è verificata alcuna esondazione"
+      ],
+      "candidate": "NEGATED",
+      "binding": "SAME_PREDICATE_AND_EVENT_ONLY",
+      "notes": [
+        "Do not erase a positive occurrence for another location or later event in the article."
+      ]
+    },
+    {
+      "id": "it-uncertain-report",
+      "phrases": [
+        "notizia non confermata",
+        "secondo indiscrezioni",
+        "da verificare",
+        "non si esclude"
+      ],
+      "candidate": "UNCERTAIN",
+      "binding": "SAME_CLAIM_ONLY"
+    },
+    {
+      "id": "it-hypothetical-or-forecast",
+      "lexicon": "futureOrConditional",
+      "candidate": "HYPOTHETICAL_OR_FUTURE",
+      "binding": "SAME_PREDICATE_ONLY",
+      "notes": [
+        "Forecast risk may be a valid warning; it is not observed incident damage."
+      ]
+    },
+    {
+      "id": "it-simulation-context",
+      "lexicon": "simulation",
+      "candidate": "SIMULATED",
+      "binding": "SAME_EVENT_ONLY"
+    },
+    {
+      "id": "it-historical-context",
+      "lexicon": "historicalReference",
+      "candidate": "HISTORICAL",
+      "binding": "SAME_EVENT_ONLY"
+    },
+    {
+      "id": "it-cancelled-action",
+      "phrases": [
+        "evento annullato",
+        "sciopero revocato",
+        "ordinanza revocata",
+        "misura ritirata"
+      ],
+      "candidate": "CANCELLED",
+      "binding": "SAME_ACTION_AND_VALIDITY_PERIOD_ONLY"
+    },
+    {
+      "id": "it-question-headline",
+      "regex": [
+        "\\?\\s*$"
+      ],
+      "candidate": "QUESTION",
+      "binding": "SAME_HEADLINE_CLAIM_ONLY",
+      "notes": [
+        "An affirmative supporting article passage can be evaluated independently."
+      ]
+    },
+    {
+      "id": "it-semantic-negation-exceptions",
+      "phrases": [
+        "acqua non potabile",
+        "strada non transitabile",
+        "edificio non agibile"
+      ],
+      "candidate": "ADVERSE_CONDITION_AFFIRMED",
+      "binding": "SAME_PREDICATE_ONLY",
+      "notes": [
+        "The token non alone must not negate these adverse-condition facts. A negative outcome also need not negate occurrence of an election or confidence vote."
+      ]
+    }
+  ],
+  "guards": {
+    "SUPPORTED_FACT": "An attributable affirmative claim has exact source support; all required evidence fields are available. This is source-reported evidence, not proof of truth.",
+    "SAME_EVENT_AND_ENTITY": "All matched groups and consequences refer to the same event, action, people/service and relevant time. Otherwise leave the relationship unresolved.",
+    "NOT_SIMULATED": "The supported event is not a drill, simulation or invented conditional scenario; absence of enough context does not establish this guard.",
+    "CURRENT_OR_RECENT_EVENT": "Event time is supported as current or recent past. Historical examples and future forecasts do not qualify. The recency limit is not approved yet.",
+    "CONSEQUENCES_SUPPORTED": "The passage explicitly attributes the reported consequence to this event; a hazard name or severity adjective is insufficient.",
+    "CURRENT_CONFIRMATION": "An explicit event/as-of time or validated source validity interval supports current status. Publication/collection freshness alone is insufficient. Maximum age is pending owner approval.",
+    "EXPLICIT_ACTIVE_CONDITION": "The same hazard or disruption is explicitly still active; ongoing investigation, response or recovery alone is insufficient.",
+    "KNOWN_AFFECTED_SERVICE": "The affected service/route and its partial/full scope are supported in the same event context.",
+    "NATIONAL_SCOPE_SUPPORTED": "The action itself has supported national jurisdiction/effect, not merely an Italian publisher, country collection topic or requestedArea.",
+    "PUBLIC_EFFECTS_SUPPORTED": "The passage identifies concrete effects on public rights, services, finances, livelihoods or access; actor fame and political affiliation do not qualify.",
+    "LEGAL_EFFECTIVE_TIME_SUPPORTED": "The source explicitly supports effectiveness and its date for the same legal instrument; do not infer effectiveness from approval/publication.",
+    "ACTUAL_INSTITUTIONAL_ACTION": "An actual vote, official result, appointment or resignation is supported; prediction, proposal, polling and demands are excluded.",
+    "MEDICAL_CONTEXT_SUPPORTED": "The procedure/treatment is explicitly medical. Primo intervento by emergency responders alone is not a medical innovation.",
+    "IDENTIFIABLE_RECALL_SCOPE": "The recall identifies an affected product/lot or explicitly stated product scope and a traceable issuer/notice.",
+    "COMPLETE_RESOLUTION_SAME_FACET": "Complete resolution applies to this hazard/disruption facet, without contradictory current evidence or merely partial containment.",
+    "EXPLICIT_LIFE_THREAT_SUPPORTED": "The source expressly attributes immediate danger to life to this event at a supported current time. Casualty counts need not be invented or already observed."
+  },
+  "rules": [
+    {
+      "id": "it-flood-reported",
+      "description": "Reported flooding; a hazard name alone does not establish consequences or an active event.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [],
+            "anyRegex": [],
+            "lexicon": "flood"
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED"
+      ],
+      "candidate": {
+        "fact": "FLOOD_REPORTED",
+        "category": "WEATHER_ENVIRONMENT",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Do not infer injuries, evacuation, severity or ongoing status from alluvione/allagamento alone."
+      ]
+    },
+    {
+      "id": "it-fire-reported",
+      "description": "Reported fire, distinguished from a drill, prevention campaign or historical account.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [],
+            "anyRegex": [],
+            "lexicon": "fire"
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED"
+      ],
+      "candidate": {
+        "fact": "FIRE_REPORTED",
+        "category": "PUBLIC_SAFETY",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": []
+    },
+    {
+      "id": "it-earthquake-reported",
+      "description": "Reported earthquake; magnitude alone does not establish observed consequences.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [],
+            "anyRegex": [],
+            "lexicon": "earthquake"
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED"
+      ],
+      "candidate": {
+        "fact": "EARTHQUAKE_REPORTED",
+        "category": "WEATHER_ENVIRONMENT",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Preserve reported magnitude, depth and source separately; no magnitude-to-severity thresholds are approved."
+      ]
+    },
+    {
+      "id": "it-landslide-reported",
+      "description": "Reported landslide, distinguished from forecast risk.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [],
+            "anyRegex": [],
+            "lexicon": "landslide"
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED"
+      ],
+      "candidate": {
+        "fact": "LANDSLIDE_REPORTED",
+        "category": "WEATHER_ENVIRONMENT",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": []
+    },
+    {
+      "id": "it-evacuation-ordered",
+      "description": "An evacuation order is reported for the affected people or premises.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "evacuazione obbligatoria",
+              "ordinata l'evacuazione",
+              "disposta l'evacuazione",
+              "ordine di evacuazione"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "EVACUATION_ORDERED",
+        "category": "PUBLIC_SAFETY",
+        "importance": "SIGNIFICANT",
+        "severity": "HIGH",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Precautionary evacuation does not prove that damage has occurred. An order alone does not establish that evacuation is still in progress."
+      ]
+    },
+    {
+      "id": "it-evacuation-carried-out",
+      "description": "People are explicitly reported evacuated.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [],
+            "anyRegex": [
+              "\\b(?:residenti|persone|famiglie|abitanti)\\s+(?:sono\\s+stat[ei]\\s+)?evacuat[ei]\\b"
+            ]
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "PEOPLE_EVACUATED",
+        "category": "PUBLIC_SAFETY",
+        "importance": "SIGNIFICANT",
+        "severity": "HIGH",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": []
+    },
+    {
+      "id": "it-fatalities-reported",
+      "description": "Deaths are attributed to the same reported incident.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "ha causato la morte",
+              "ha provocato la morte",
+              "hanno perso la vita"
+            ],
+            "anyRegex": [
+              "\\b(?:una\\s+persona|\\d+\\s+persone)\\s+(?:è|sono)\\s+(?:morta|morte|deceduta|decedute)\\b"
+            ]
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "FATALITIES_REPORTED",
+        "category": "PUBLIC_SAFETY",
+        "importance": "UNASSESSED",
+        "severity": "HIGH",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Do not apply to a funeral, unrelated medical history, historical disaster or a denied casualty claim. Deaths do not establish that danger remains active."
+      ]
+    },
+    {
+      "id": "it-serious-injuries-reported",
+      "description": "Serious injuries are reported as consequences of the same incident.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "feriti gravi",
+              "gravemente ferito",
+              "gravemente ferita",
+              "gravemente feriti",
+              "gravemente ferite"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "SERIOUS_INJURIES_REPORTED",
+        "category": "PUBLIC_SAFETY",
+        "importance": "UNASSESSED",
+        "severity": "HIGH",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": []
+    },
+    {
+      "id": "it-immediate-life-danger",
+      "description": "The source explicitly reports immediate danger to life.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "pericolo immediato per la vita",
+              "immediato pericolo di vita",
+              "rischio imminente per la vita"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_CONFIRMATION",
+        "EXPLICIT_ACTIVE_CONDITION",
+        "EXPLICIT_LIFE_THREAT_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "IMMEDIATE_LIFE_DANGER_REPORTED",
+        "category": "PUBLIC_SAFETY",
+        "importance": "HIGH",
+        "severity": "CRITICAL",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "A future-risk forecast, conditional scenario or generic rischio does not satisfy this rule. This is a draft internal classification, not an official alert level."
+      ]
+    },
+    {
+      "id": "it-explicit-minor-consequences",
+      "description": "Only explicitly limited observed consequences are reported.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "solo lievi danni",
+              "soltanto lievi danni",
+              "danni lievi e circoscritti"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "LIMITED_DAMAGE_REPORTED",
+        "category": "PUBLIC_SAFETY",
+        "importance": "UNASSESSED",
+        "severity": "LOW",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Do not infer LOW from missing casualty information; do not override evidence of more serious consequences or hide conflicting reports."
+      ]
+    },
+    {
+      "id": "it-numeric-affected-population",
+      "description": "Extract an explicitly stated affected-person count with its unit and qualifier.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [],
+            "anyRegex": [
+              "\\b(?<count>\\d{1,9})\\s+(?<unit>persone|residenti|abitanti|famiglie|utenti)\\s+(?:sono\\s+(?:stat[ei]\\s+)?)?(?:coinvolti|coinvolte|evacuati|evacuate|senza\\s+acqua|senza\\s+corrente)\\b"
+            ]
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "AFFECTED_POPULATION_REPORTED",
+        "category": "PUBLIC_SERVICES",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Retain circa/oltre/almeno, unit, scope and supporting text; households and users are not people. No population scoring thresholds are approved."
+      ]
+    },
+    {
+      "id": "it-water-use-restriction",
+      "description": "An operative drinking-water restriction or prohibition is reported.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "acqua non potabile",
+              "divieto di consumo dell'acqua",
+              "divieto di utilizzo dell'acqua",
+              "ordinanza di non potabilità"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "DRINKING_WATER_RESTRICTION",
+        "category": "PUBLIC_SERVICES",
+        "importance": "SIGNIFICANT",
+        "severity": "HIGH",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Non potabile is an affirmative adverse condition, not a negated incident. Preserve exact affected areas and permitted uses."
+      ]
+    },
+    {
+      "id": "it-electricity-disruption",
+      "description": "A real electricity interruption affecting users is reported.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "interruzione di energia elettrica",
+              "interruzione della fornitura elettrica",
+              "senza corrente elettrica",
+              "utenze senza elettricità"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "ELECTRICITY_DISRUPTION",
+        "category": "PUBLIC_SERVICES",
+        "importance": "SIGNIFICANT",
+        "severity": "MODERATE",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Scheduled works and metaphorical blackout are excluded. Greater severity requires additional supported consequences, not the outage word alone."
+      ]
+    },
+    {
+      "id": "it-healthcare-service-disruption",
+      "description": "An actual interruption of an essential healthcare service is reported.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "pronto soccorso chiuso",
+              "pronto soccorso sospeso",
+              "servizio di emergenza sospeso",
+              "assistenza sanitaria interrotta"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "HEALTHCARE_SERVICE_DISRUPTION",
+        "category": "HEALTH",
+        "importance": "SIGNIFICANT",
+        "severity": "MODERATE",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": []
+    },
+    {
+      "id": "it-major-transport-disruption",
+      "description": "An actual major transport closure or interruption is reported.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "circolazione ferroviaria sospesa",
+              "traffico ferroviario sospeso",
+              "aeroporto chiuso",
+              "autostrada chiusa",
+              "collegamenti ferroviari interrotti"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "MAJOR_TRANSPORT_DISRUPTION",
+        "category": "TRANSPORT",
+        "importance": "SIGNIFICANT",
+        "severity": "MODERATE",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Do not generalize a closed platform, lane or minor road into a full network closure. Preserve affected routes and partial/full scope."
+      ]
+    },
+    {
+      "id": "it-environmental-restriction",
+      "description": "An operative restriction following reported environmental contamination is supported.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "divieto di balneazione",
+              "area interdetta per contaminazione",
+              "accesso vietato per contaminazione"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "CONSEQUENCES_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "ENVIRONMENTAL_RESTRICTION",
+        "category": "WEATHER_ENVIRONMENT",
+        "importance": "SIGNIFICANT",
+        "severity": "MODERATE",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": []
+    },
+    {
+      "id": "it-product-health-recall",
+      "description": "A current product or food safety recall is reported with identifiable scope.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "richiamo alimentare",
+              "richiamo del prodotto",
+              "ritiro del lotto",
+              "richiamo per rischio microbiologico"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_OR_RECENT_EVENT",
+        "IDENTIFIABLE_RECALL_SCOPE"
+      ],
+      "candidate": {
+        "fact": "PRODUCT_SAFETY_RECALL",
+        "category": "HEALTH",
+        "importance": "SIGNIFICANT",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Retain product, producer, batch and source details. Do not infer all products of a brand are affected or a recall remains active from publication recency."
+      ]
+    },
+    {
+      "id": "it-national-binding-policy",
+      "description": "A nationally applicable operative legal measure with supported public consequences is reported.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [],
+            "anyRegex": [],
+            "lexicon": "legalInstrument"
+          },
+          {
+            "anyPhrase": [
+              "entra in vigore",
+              "è entrata in vigore",
+              "è entrato in vigore",
+              "diventa obbligatorio",
+              "diventano obbligatori"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "NATIONAL_SCOPE_SUPPORTED",
+        "PUBLIC_EFFECTS_SUPPORTED",
+        "LEGAL_EFFECTIVE_TIME_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "OPERATIVE_NATIONAL_POLICY",
+        "category": "POLITICS_GOVERNMENT",
+        "importance": "HIGH",
+        "severity": "NOT_APPLICABLE",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Do not infer legal effectiveness from government approval, a parliamentary vote, promulgation or publication alone. Never calculate an unstated effective date."
+      ]
+    },
+    {
+      "id": "it-legislative-proposal",
+      "description": "A proposed measure is reported; its public impact still requires assessment.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "disegno di legge",
+              "proposta di legge",
+              "proposta di riforma",
+              "presentata una proposta"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED"
+      ],
+      "candidate": {
+        "fact": "LEGISLATIVE_PROPOSAL",
+        "category": "POLITICS_GOVERNMENT",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "A proposal may be important, but is not an enacted or operative law; do not mark it as an active emergency."
+      ]
+    },
+    {
+      "id": "it-legislative-stage",
+      "description": "A legislative approval stage is reported, without inferring entry into force.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "approvato dalla Camera",
+              "approvato dal Senato",
+              "approvato in prima lettura",
+              "approvato definitivamente",
+              "promulgata la legge",
+              "pubblicata in Gazzetta Ufficiale"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED"
+      ],
+      "candidate": {
+        "fact": "LEGISLATIVE_STAGE_REPORTED",
+        "category": "POLITICS_GOVERNMENT",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Capture the exact institution and stage. A first reading is not final parliamentary approval; approval is not entry into force."
+      ]
+    },
+    {
+      "id": "it-election-government-result",
+      "description": "An actual election result or confidence-vote outcome with national scope is reported.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "risultati ufficiali delle elezioni",
+              "esito del voto di fiducia",
+              "risultato del voto di fiducia",
+              "nominato Presidente del Consiglio",
+              "dimissioni del governo"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "NATIONAL_SCOPE_SUPPORTED",
+        "ACTUAL_INSTITUTIONAL_ACTION"
+      ],
+      "candidate": {
+        "fact": "NATIONAL_INSTITUTIONAL_CHANGE",
+        "category": "POLITICS_GOVERNMENT",
+        "importance": "HIGH",
+        "severity": "NOT_APPLICABLE",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Polls, predictions, demands to resign and hypothetical confidence votes do not establish an institutional change."
+      ]
+    },
+    {
+      "id": "it-operative-economic-measure",
+      "description": "An operative fiscal, pension or public-benefit measure with supported public effects is reported.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "aumento delle imposte",
+              "riduzione delle imposte",
+              "nuovi requisiti pensionistici",
+              "modifica delle pensioni",
+              "sospensione dei sussidi",
+              "nuove tariffe obbligatorie"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "PUBLIC_EFFECTS_SUPPORTED",
+        "LEGAL_EFFECTIVE_TIME_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "OPERATIVE_ECONOMIC_MEASURE",
+        "category": "ECONOMY",
+        "importance": "SIGNIFICANT",
+        "severity": "NOT_APPLICABLE",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": []
+    },
+    {
+      "id": "it-strike-or-protest",
+      "description": "Identify a strike/protest topic and its reported action; attendance alone does not imply danger.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "sciopero generale",
+              "sciopero dei trasporti",
+              "manifestazione di protesta",
+              "corteo di protesta"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED"
+      ],
+      "candidate": {
+        "fact": "CIVIC_ACTION_REPORTED",
+        "category": "POLITICS_GOVERNMENT",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Keep planned and actual action separate. Importance and severity depend on supported effects and circumstances, not a political position or the protest word."
+      ]
+    },
+    {
+      "id": "it-judicial-action",
+      "description": "A judicial decision or investigation is reported without inferring guilt or an active threat.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "sentenza definitiva",
+              "sentenza non definitiva",
+              "aperta una indagine",
+              "aperta un'indagine",
+              "rinvio a giudizio",
+              "misura cautelare"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED"
+      ],
+      "candidate": {
+        "fact": "JUDICIAL_ACTION_REPORTED",
+        "category": "JUSTICE",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Preserve alleged/charged/convicted distinctions, procedural stage and source attribution. Do not score political affiliation or infer guilt."
+      ]
+    },
+    {
+      "id": "it-medical-innovation",
+      "description": "A reported medical procedure or healthcare innovation has local public-interest relevance.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "primo intervento",
+              "primo impianto",
+              "prima operazione",
+              "nuova protesi",
+              "tecnica innovativa"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "MEDICAL_CONTEXT_SUPPORTED"
+      ],
+      "candidate": {
+        "fact": "MEDICAL_INNOVATION_REPORTED",
+        "category": "HEALTH",
+        "importance": "LOCAL_INTEREST",
+        "severity": "NOT_APPLICABLE",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "First/new/innovative wording alone is not evidence of effectiveness, broad health impact or emergency severity."
+      ]
+    },
+    {
+      "id": "it-routine-community-news",
+      "description": "Routine community coverage remains available without receiving emergency status.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "cerimonia di premiazione",
+              "consegna dei riconoscimenti",
+              "visita istituzionale",
+              "inaugurazione della mostra"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED"
+      ],
+      "candidate": {
+        "fact": "ROUTINE_COMMUNITY_ACTIVITY",
+        "category": "COMMUNITY_CULTURE",
+        "importance": "ROUTINE",
+        "severity": "NOT_APPLICABLE",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "This candidate cannot override other supported safety or public-impact facts about the same report."
+      ]
+    },
+    {
+      "id": "it-hazard-explicitly-ongoing",
+      "description": "The same observed hazard is explicitly described as currently active.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [],
+            "anyRegex": [
+              "\\b(?:incendio|rogo|allagamento|esondazione|frana)\\s+(?:è\\s+)?(?:ancora\\s+attiv[oa]|ancora\\s+in\\s+corso|tuttora\\s+in\\s+corso)\\b"
+            ]
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_CONFIRMATION",
+        "EXPLICIT_ACTIVE_CONDITION"
+      ],
+      "candidate": {
+        "fact": "HAZARD_ACTIVE_NOW_REPORTED",
+        "category": "EVENT_STATUS",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "ONGOING"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "A hazard name, a recent article, an investigation or continuing recovery work alone does not satisfy this rule."
+      ]
+    },
+    {
+      "id": "it-disruption-explicitly-ongoing",
+      "description": "The same affected service or route is explicitly still disrupted.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "circolazione ancora sospesa",
+              "fornitura ancora interrotta",
+              "servizio tuttora sospeso",
+              "resta chiuso",
+              "rimane interrotta"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_CONFIRMATION",
+        "EXPLICIT_ACTIVE_CONDITION",
+        "KNOWN_AFFECTED_SERVICE"
+      ],
+      "candidate": {
+        "fact": "DISRUPTION_ACTIVE_NOW_REPORTED",
+        "category": "EVENT_STATUS",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "ONGOING"
+      },
+      "scoreContribution": null,
+      "notes": []
+    },
+    {
+      "id": "it-response-activity-ongoing",
+      "description": "Continuing response activity is reported separately from the hazard state.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "proseguono le operazioni di soccorso",
+              "soccorritori ancora al lavoro",
+              "proseguono le ricerche"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_CONFIRMATION"
+      ],
+      "candidate": {
+        "fact": "RESPONSE_ACTIVITY_ONGOING",
+        "category": "EVENT_STATUS",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Do not automatically convert ongoing response/recovery/investigation into an active hazard."
+      ]
+    },
+    {
+      "id": "it-complete-resolution-reported",
+      "description": "A complete resolution is reported for the same event facet.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "incendio completamente spento",
+              "incendio dichiarato estinto",
+              "circolazione regolarmente ripristinata",
+              "fornitura completamente ripristinata",
+              "evacuazione revocata"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED",
+        "CURRENT_CONFIRMATION",
+        "COMPLETE_RESOLUTION_SAME_FACET"
+      ],
+      "candidate": {
+        "fact": "RESOLUTION_REPORTED",
+        "category": "EVENT_STATUS",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "RESOLVED"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Contained fire is not necessarily extinguished. Restoring one route or revoking one evacuation does not resolve every consequence of a disaster."
+      ]
+    },
+    {
+      "id": "it-warning-mentioned",
+      "description": "An article mentions a weather warning; preserve it as a reported warning candidate.",
+      "match": {
+        "allGroups": [
+          {
+            "anyPhrase": [
+              "allerta gialla",
+              "allerta arancione",
+              "allerta rossa",
+              "bollettino di criticità"
+            ],
+            "anyRegex": []
+          }
+        ]
+      },
+      "requiredGuards": [
+        "SUPPORTED_FACT",
+        "SAME_EVENT_AND_ENTITY",
+        "NOT_SIMULATED"
+      ],
+      "candidate": {
+        "fact": "WARNING_MENTIONED",
+        "category": "WARNING",
+        "importance": "UNASSESSED",
+        "severity": "UNKNOWN",
+        "eventStatus": "UNKNOWN"
+      },
+      "scoreContribution": null,
+      "notes": [
+        "Text alone cannot establish official issuer, warning validity, affected zone, observed damage or an active incident."
+      ]
+    }
+  ],
+  "officialWarningPolicy": {
+    "textWarningRule": "it-warning-mentioned",
+    "textMentionIsValidatedWarning": false,
+    "retainSourceFields": [
+      "issuer",
+      "identifier",
+      "severity",
+      "urgency",
+      "certainty",
+      "issuedAt",
+      "onset",
+      "expires",
+      "status",
+      "messageType",
+      "references",
+      "affectedZones",
+      "sourceAlertLevel"
+    ],
+    "sourceAlertLevelEqualsObservedSeverity": false,
+    "sourceWarningEqualsObservedIncident": false,
+    "redForThunderstorms": "Do not synthesize a red thunderstorm warning; preserve the issuer hazard and level as supplied.",
+    "activeWarningRequires": [
+      "validatedIssuingSourceAndPayload",
+      "applicableHazardAndZone",
+      "explicitValidIntervalContainingEvaluationTime",
+      "latestApplicableRevision",
+      "noApplicableCancellation"
+    ],
+    "missingOrUnparsedBulletin": "UNKNOWN_NOT_NO_RISK",
+    "publisherClassificationOfficialIsIssuerValidation": false,
+    "affectedZonePolicy": "DPC alert-zone identifiers remain distinct from GeoNames city IDs. No implicit zone-to-city or polygon join.",
+    "structuredSourceConflictWithArticle": "Retain both with provenance and request review; do not silently overwrite.",
+    "expiryPolicy": "An expired warning is no longer active; expiry does not prove that the underlying incident has ended.",
+    "knownPositiveSourceAlertLevels": [
+      "GIALLA",
+      "ARANCIONE",
+      "ROSSA"
+    ],
+    "otherSourceLevels": "PRESERVE_VERBATIM; never infer no risk from an unknown, green or absent level."
+  },
+  "aggregationPolicy": {
+    "unit": "DISTINCT_EVENT_OR_STORY_GROUP_NOT_RSS_OBSERVATION",
+    "groupingImplemented": false,
+    "sameRuleSameEventConsequence": "COUNT_ONCE_IF_SCORING_IS_LATER_APPROVED",
+    "recollectionAddsEvidenceOrPoints": false,
+    "syndicatedCopiesCountAsIndependentSources": false,
+    "confidenceAffectsImportanceAutomatically": false,
+    "conflictingCurrentEvidence": "PRESERVE_AND_MARK_CONFLICTED; no automatic ongoing/red promotion.",
+    "lowOrRoutineOverridesHigherSupportedConsequences": false,
+    "notApplicableOverridesApplicableSeverityFromOtherFacts": false,
+    "independentLocationsOrEventFacets": "Evaluate independently; resolving one facet does not resolve all related consequences."
+  },
+  "scoringPolicy": {
+    "status": "NOT_DEFINED_PENDING_OWNER_APPROVAL",
+    "newsImportanceWeights": null,
+    "eventSeverityWeights": null,
+    "populationThresholds": null,
+    "geographicScopeWeights": null,
+    "freshnessDecay": null,
+    "currentConfirmationMaxAge": null,
+    "schedulingAndRecentPastWindows": null,
+    "numericScoreRange": null,
+    "nullParameterMeaning": "UNDECIDED_NOT_ZERO; any classification requiring that parameter stays pending review.",
+    "headlineKeywordFrequencyIsImportance": false,
+    "unavailableCountsAreEstimated": false
+  },
+  "presentationPolicy": {
+    "newsWindow": "Use the existing seven-day publication-time window; this is not event validity.",
+    "ongoingSectionRequires": [
+      "eventStatusSupportedAsOngoing",
+      "currentConfirmationWithinApprovedLimit",
+      "traceableEvidence",
+      "noUnresolvedMaterialConflict"
+    ],
+    "feedUrgencyHighlightRequires": [
+      "ongoingSectionRequirementsMet",
+      "approvedHighOrCriticalSeverityPolicyMet"
+    ],
+    "redCardIsAnOfficialAlertColor": false,
+    "markerRequires": [
+      "existingApprovedEventLocationPolicy",
+      "resolvedSupportedEventCity",
+      "validCoordinates",
+      "noLocationAmbiguity"
+    ],
+    "placeSearchCoordinatesCreateEventMarker": false,
+    "warningZoneCreatesCityMarker": false,
+    "explainability": "Show contributing rule IDs, source passages, timestamps and unresolved facts. Do not expose an unsupported precise score."
+  },
+  "reviewExamples": [
+    {
+      "id": "flood-without-consequences",
+      "text": "Segnalato un allagamento a Roma.",
+      "candidateFacts": [
+        "FLOOD_REPORTED"
+      ],
+      "severity": "UNKNOWN",
+      "ongoing": "UNKNOWN"
+    },
+    {
+      "id": "evacuation-ordered",
+      "text": "Il Comune riferisce che alle 10:00 del 21 dicembre 2026 è stata ordinata l'evacuazione dei residenti per la piena del fiume.",
+      "candidateFacts": [
+        "EVACUATION_ORDERED"
+      ],
+      "severityCandidate": "HIGH",
+      "ongoing": "UNKNOWN",
+      "note": "A reported order is not proof that the evacuation or flood is still active."
+    },
+    {
+      "id": "negated-evacuation",
+      "text": "Non è stata ordinata l'evacuazione e non risultano feriti.",
+      "mustNotEmit": [
+        "EVACUATION_ORDERED",
+        "SERIOUS_INJURIES_REPORTED"
+      ]
+    },
+    {
+      "id": "mixed-places",
+      "text": "A Roma non è stata ordinata l'evacuazione; a Tivoli il Comune riferisce di aver disposto l'evacuazione dei residenti.",
+      "expectation": "Keep each clause/place separate; the Rome denial does not suppress the Tivoli claim."
+    },
+    {
+      "id": "simulation",
+      "text": "Durante l'esercitazione è stata simulata un'evacuazione obbligatoria.",
+      "mustNotEmit": [
+        "EVACUATION_ORDERED"
+      ],
+      "ongoing": "UNKNOWN"
+    },
+    {
+      "id": "forecast",
+      "text": "Domani potrebbe verificarsi una esondazione.",
+      "mustNotPromoteTo": [
+        "OBSERVED_FLOOD",
+        "ONGOING_INCIDENT",
+        "HIGH_OBSERVED_SEVERITY"
+      ]
+    },
+    {
+      "id": "historical",
+      "text": "A dieci anni dall'alluvione, il museo ricorda le persone evacuate nel 2016.",
+      "mustNotPromoteTo": [
+        "CURRENT_EVACUATION",
+        "ONGOING_INCIDENT"
+      ]
+    },
+    {
+      "id": "metaphor",
+      "text": "Terremoto politico e blackout della maggioranza.",
+      "mustNotEmit": [
+        "EARTHQUAKE_REPORTED",
+        "ELECTRICITY_DISRUPTION"
+      ]
+    },
+    {
+      "id": "health-innovation",
+      "text": "In un ospedale di Roma è stato eseguito il primo impianto di una nuova protesi al polso.",
+      "candidateFacts": [
+        "MEDICAL_INNOVATION_REPORTED"
+      ],
+      "importanceCandidate": "LOCAL_INTEREST",
+      "severity": "NOT_APPLICABLE",
+      "ongoing": "UNKNOWN"
+    },
+    {
+      "id": "first-reading",
+      "text": "Il Senato ha approvato in prima lettura il disegno di legge.",
+      "candidateFacts": [
+        "LEGISLATIVE_STAGE_REPORTED",
+        "LEGISLATIVE_PROPOSAL"
+      ],
+      "mustNotEmit": [
+        "OPERATIVE_NATIONAL_POLICY"
+      ]
+    },
+    {
+      "id": "future-law",
+      "text": "La legge nazionale entrerà in vigore il 1 gennaio 2027.",
+      "mustNotEmit": [
+        "POLICY_CURRENTLY_IN_FORCE"
+      ],
+      "note": "A future measure may have public importance; it is not operative now."
+    },
+    {
+      "id": "warning-only",
+      "text": "Allerta rossa idraulica prevista per domani.",
+      "candidateFacts": [
+        "WARNING_MENTIONED"
+      ],
+      "severity": "UNKNOWN",
+      "ongoingIncident": "UNKNOWN",
+      "note": "Requires actual issuer, interval, revision and zone data before any active-warning presentation."
+    },
+    {
+      "id": "water-negation-exception",
+      "text": "Il Comune comunica che l'acqua non potabile non deve essere utilizzata per il consumo umano.",
+      "candidateFacts": [
+        "DRINKING_WATER_RESTRICTION"
+      ],
+      "mustNotClassifyAs": [
+        "NEGATED_WATER_RESTRICTION"
+      ]
+    },
+    {
+      "id": "response-not-hazard",
+      "text": "L'incendio è stato completamente spento. Proseguono le ricerche e le attività di ripristino.",
+      "expectation": "Response/recovery can continue without establishing an active fire. Preserve time and facet relationships."
+    },
+    {
+      "id": "partial-resolution",
+      "text": "Una corsia è stata riaperta; la circolazione ferroviaria resta sospesa.",
+      "mustNotEmit": [
+        "ALL_DISRUPTIONS_RESOLVED"
+      ]
+    },
+    {
+      "id": "missing-time",
+      "text": "Incendio ancora in corso.",
+      "expectation": "Without supported event/as-of time and an approved freshness limit, leave ongoing presentation pending review."
+    }
+  ],
+  "examplesAreSynthetic": true,
+  "referenceSources": [
+    {
+      "id": "dpc-warning-colors",
+      "url": "https://rischi.protezionecivile.gov.it/it/meteo-idro/allertamento/infografica-allerta-meteo-idro/",
+      "supports": "Warnings describe possible risk scenarios; preserve issuer alert levels separately from observed consequences.",
+      "checkedOn": "2026-12-21"
+    },
+    {
+      "id": "dpc-warning-scenarios",
+      "url": "https://rischi.protezionecivile.it/it/meteo-idro/allertamento/tabella-allerte-e-scenari-di-criticita/",
+      "supports": "Hazard-specific warning scenarios; do not invent a red thunderstorm warning.",
+      "checkedOn": "2026-12-21"
+    },
+    {
+      "id": "constitutional-legal-stages",
+      "url": "https://www.senato.it/istituzione/la-costituzione/parte-ii/titolo-i/sezione-ii/articolo-73",
+      "supports": "Promulgation, publication and entry into force are distinct; effective dates may differ.",
+      "checkedOn": "2026-12-21",
+      "accessNote": "Official text was available in search extraction; direct browser retrieval encountered verification."
+    }
+  ],
+  "ownerDecisionsPending": [
+    "Approve or revise phrase lists, guard definitions and each proposed candidate classification.",
+    "Approve severity levels separately from official alert levels.",
+    "Define news-importance/event-severity weights and aggregation; no points are currently assigned.",
+    "Define freshness, recent-past, confirmation-age and expiry/review limits by event type.",
+    "Define how clause/event binding, quotation, negation and unsupported context will be reviewed.",
+    "Define story/event grouping and independent-source provenance before repeated-source scoring.",
+    "Agree structured-alert ingestion, issuer validation, revision/cancellation and zone joins separately.",
+    "Approve wider positive/negative examples before any implementation or runtime activation."
+  ],
+  "reviewExamplesPolicy": {
+    "purpose": "HUMAN_REVIEW_NOT_EXECUTED_TESTS",
+    "candidateFactsAreLexicalOrContextualCandidatesOnly": true,
+    "omittedEvidenceAndGuardsDoNotDefaultToSatisfied": true,
+    "theseExamplesAreNotRealIncidents": true
+  }
+}
