@@ -358,6 +358,7 @@ public class FeedService {
                 : Optional.of(LocationRules.Result.MENTION);
     }
 
+//TODO to modify method too long and swithc with hardcoded cases
     private synchronized LocationRules loadLocationRules(boolean required) {
         var country = locationRulesCountry.toLowerCase(Locale.ROOT);
         var overridden = locationRulesFile != null && !locationRulesFile.isBlank();
