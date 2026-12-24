@@ -4,6 +4,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +81,37 @@ class FeedHistoryRepositoryIntegrationTest {
             }
             assertEquals(expected, found);
             assertNotNull(repository.findById("expired-" + suffix).block(TIMEOUT));
+        } finally {
+            repository.deleteAllById(records.stream().map(FeedHistoryEntry::id).toList()).block(TIMEOUT);
+        }
+    }
+
+    @Test
+    void latestFindsOriginalPublicationDatesAcrossOffsetsAndFiltersBeforePaging() {
+        String keyword = UUID.randomUUID().toString() + ".*";
+        var anchor = Instant.parse("2026-01-03T12:00:00Z");
+        var cutoff = anchor.minus(Duration.ofHours(24));
+        var area = new RequestedArea(GeographicScope.NATION, "it", null, null);
+        var rssDate = DateTimeFormatter.RFC_1123_DATE_TIME.format(cutoff.atOffset(ZoneOffset.MIN));
+        var providerDate = "2026-01-04 05:00:00+18:00"; // 11:00 UTC on 3 January.
+        var article = mapper.convertValue(java.util.Map.of("title", keyword, "publishedAt", providerDate),
+                AllNewsApiArticle.class);
+        var records = List.of(
+                FeedHistoryEntry.builder().id("latest-rss-" + keyword).requestedArea(area)
+                        .collectedAt(cutoff.minus(Duration.ofDays(9)))
+                        .rssItem(new RssItem(keyword, null, null, rssDate, null)).build(),
+                FeedHistoryEntry.builder().id("latest-api-" + keyword).requestedArea(area).article(article).build(),
+                FeedHistoryEntry.builder().id("latest-expired-" + keyword).requestedArea(area).collectedAt(anchor)
+                        .rssItem(new RssItem(keyword, null, null, cutoff.minusSeconds(1).toString(), null)).build());
+        try {
+            repository.saveAll(records).then().block(TIMEOUT);
+            var found = new ArrayList<String>();
+            for (int page = 0; page < 3; page++) {
+                var ids = repository.latest("it", null, null, keyword, anchor, PageRequest.of(page, 1))
+                        .map(FeedHistoryEntry::id).collectList().block(TIMEOUT);
+                found.addAll(ids);
+            }
+            assertEquals(List.of(records.get(1).id(), records.getFirst().id()), found);
         } finally {
             repository.deleteAllById(records.stream().map(FeedHistoryEntry::id).toList()).block(TIMEOUT);
         }
