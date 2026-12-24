@@ -32,12 +32,13 @@ Timeline semantics:
 - Validate nonblank supplied strings, nonnegative page, sizes 1–100, and city requiring
   region. Area IDs describe stored collection context, not inferred event location.
 
-`FeedHistoryRepository.latest(...)` is inherited from its existing custom fragment.
-It applies literal keyword and area filters in Mongo, then parses publication dates,
-filters the 24-hour window, sorts by publication time/ID and paginates in memory.
-The parser is shared with the existing search; no stored fields or data are changed.
-This requires buffering all matching observations before sorting and is unsuitable
-for unbounded large histories without a future indexed publication-date field.
+`FeedHistoryRepository.latest(...)` applies literal keyword and area filters in
+Mongo. It also narrows results to source publication dates that can intersect the
+24-hour window, accounting for time zone offsets. The application parses those
+timestamps, applies the exact window and sorts by publication time and ID before
+paging. The parser is shared with the existing search. This reduces data transfer
+from Mongo while preserving original stored dates. An indexed publication field
+would also avoid scanning older records as the collection grows.
 Latest and History share parsing, sorting and pagination. Current searches retain
 collection ordering. History reuses existing locality lookup/rules before paging;
 its keyword path reads archived observations instead of returning current news.
