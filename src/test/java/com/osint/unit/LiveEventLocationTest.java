@@ -88,6 +88,7 @@ class LiveEventLocationTest {
         assertNull(locate(feed, invalid).eventLocation());
         var service = service(katowice);
         ReflectionTestUtils.setField(service, "locationRulesFile", "");
+        ReflectionTestUtils.setField(service, "locationRulesCountry", "unsupported");
         assertSame(feed, service.locateFeeds(Flux.just(feed)).blockFirst());
     }
 

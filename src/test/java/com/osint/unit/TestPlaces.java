@@ -11,7 +11,7 @@ final class TestPlaces {
     static PlaceService empty() {
         var repository = (PlaceRepository) Proxy.newProxyInstance(TestPlaces.class.getClassLoader(),
                 new Class<?>[]{PlaceRepository.class}, (proxy, method, args) -> {
-                    if (!method.getName().equals("searchByNameOrAliases")) {
+                    if (!List.of("searchByNameOrAliases", "findAllById").contains(method.getName())) {
                         throw new AssertionError("Unexpected place repository call: " + method.getName());
                     }
                     return List.of();

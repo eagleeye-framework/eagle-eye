@@ -17,6 +17,7 @@ import com.osint.db.model.PlaceType;
 import com.osint.db.repository.PlaceRepository;
 import com.osint.geography.LocationRules;
 import com.osint.model.PlaceLookupResult;
+import com.osint.model.PlaceCoverage;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
@@ -101,6 +102,20 @@ public class PlaceService {
                 .filter(place -> place.placeType() == PlaceType.LOCALITY)
                 .filter(place -> rules.countryCode().equalsIgnoreCase(place.countryCode()))
                 .toList();
+    }
+
+    PlaceCoverage coverage(LocationRules rules, String source) {
+        var places = markerCandidates(rules);
+        var imported = places.stream().map(Place::geoId).collect(Collectors.toSet());
+        var missing = rules.localityAliases().keySet().stream()
+                .filter(id -> !imported.contains(id)).sorted().toList();
+        var invalid = places.stream().filter(place -> place.latitude() == null || place.longitude() == null
+                        || !Double.isFinite(place.latitude()) || !Double.isFinite(place.longitude())
+                        || Math.abs(place.latitude()) > 90 || Math.abs(place.longitude()) > 180)
+                .map(Place::geoId).sorted().toList();
+        return new PlaceCoverage(rules.countryCode().toLowerCase(Locale.ROOT), source,
+                rules.localityAliases().size(), places.size(), missing.size(), invalid.size(),
+                missing.stream().limit(20).toList(), invalid.stream().limit(20).toList());
     }
 
     /** Prefers exact names and aliases, then tries common Polish spelling variants. */
