@@ -1798,7 +1798,7 @@
     {
       "id": "negated-temporal-incident",
       "result": "NEGATED_EVENT_LOCATION",
-      "pattern": "\\bnie\\s+(?:wybuchł\\s+pożar|doszło\\s+do\\s+(?:wypadku|kolizji|pożaru|wybuchu|awarii))\\s+(?:(?:dziś|dzisiaj|wczoraj|rano|wieczorem|nocą)\\s+)?(?:w|we|na\\s+terenie)\\s+{{place}}"
+      "pattern": "\\bnie\\s+(?:wybuchł\\s+pożar|doszło\\s+do\\s+(?:wypadku|kolizji|pożaru|wybuchu|awarii))\\s+(?:dziś|dzisiaj|wczoraj|rano|wieczorem|nocą)\\s+(?:w|we|na\\s+terenie)\\s+{{place}}"
     },
     {
       "id": "negated-operation-venue",
