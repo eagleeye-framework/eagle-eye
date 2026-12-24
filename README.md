@@ -197,16 +197,16 @@ When a keyword resolves to a locality in the configured places collection, searc
 feeds whose title or description contains a whole registered name or alias, independently
 of event classification. Full names and aliases take priority during locality lookup.
 Lookup also accepts spaces in place of hyphens and omitted Polish accents, so
-`bielsko biala` can resolve to `Bielsko-Biała`. Set
-`EAGLE_EYE_LOCATION_RULES_FILE` to a readable rules JSON file, such as
-`docs/research/poland-event-location-rules.json` for local Polish development.
-Compose mounts the host directory `/opt/eagle-eye/location-rules` read-only at
-`/data/location-rules`. Before deploying this manifest, create the host directory
-and place the country rules files there with read permissions for container UID 10001.
-For Poland, copy the supplied JSON to `/opt/eagle-eye/location-rules/pl.json` and set
-`EAGLE_EYE_LOCATION_RULES_FILE=/data/location-rules/pl.json` in `/etc/eagle-eye/pl.env`.
-Configure each country instance with its own rules file. The mount requires the host
-directory to exist and disables automatic directory creation.
+`bielsko biala` can resolve to `Bielsko-Biała`. Country PL/IT rulebooks are bundled
+in the JAR and selected using `EAGLE_EYE_NATION_ID`; leaving
+`EAGLE_EYE_LOCATION_RULES_FILE` empty uses the deployed version. Set that variable
+only for an explicit JSON override. Overrides take precedence and must match the
+instance country; refresh them separately or clear the setting to use bundled rules.
+Compose still mounts `/opt/eagle-eye/location-rules` read-only at `/data/location-rules`
+for overrides. The host directory must exist and be readable by container UID 10001;
+no host files are automatically created. Parsed rules are cached; an override's
+path, modification time or size change reloads it. Restart after a replacement that
+preserves all three. No place-data cache or automatic import is introduced.
 Pagination is applied after alias matching, retaining the existing collection-time/ID
 sort and 24-hour publication window. For example, searching `Bytom` includes
 `Nowoczesna proteza nadgarstka po raz pierwszy w Bytomiu` through the configured
@@ -515,13 +515,13 @@ one preferred candidate leaves a report unresolved, including when a second city
 has no coordinates. `LOCAL_NEWS`, plain mentions and negations do not create markers.
 
 The initial candidate set is bounded to locality IDs configured in the selected
-rules file (760 in the Polish file), fetched from imported places once per page.
+rules file (1,757 Polish / 8,374 Italian locality IDs), fetched from imported places once per page.
 Aliases are normalized once per page; no full-country locality cache or external
 geocoder is introduced. Missing rules, imports or valid coordinates leave locations
 empty. Candidate coverage is incomplete, so a marker is possible city-level evidence,
-not proof of a unique incident location. Italian rules and aliases are available
-separately; Italy needs its own matching rules file and imported places configured
-before it can emit city locations. Neither collection context nor publisher location
+not proof of a unique incident location. Bundled country rules are selected automatically;
+imported places with valid source coordinates remain required. Neither collection context
+nor publisher location
 is used as event evidence. Source history, Kafka contracts and publication filtering stay intact.
 
 Gateway forwards the field unchanged. Frontend markers remain geographically anchored,
@@ -533,8 +533,8 @@ independent related-coverage locations remain future work. See
 ### Italian location coverage
 
 The owner requested Italian rule matching alongside the free Italy source expansion.
-`docs/research/italy-event-location-rules.json` adds 15 ordered Italian rules and
-1,294 sourced name forms for 159 locality IDs across all 20 first-level Italian
+`docs/research/italy-event-location-rules.json` contains 23 ordered Italian rules and
+17,445 sourced name forms for 8,374 locality IDs across all 20 first-level Italian
 administrative groups. The existing matcher handles them with locale `it`; no new
 recognition engine or geocoder is added. Negation/cancellation, institutional mentions,
 origins and destinations stay separate from possible event venues. The approved
@@ -542,12 +542,13 @@ description-first, title-fallback and ambiguity policy remains in effect.
 
 Names include Roma/Rome, Milano/Milan, Firenze/Florence, Bolzano/Bozen, Forlì/Forli
 and apostrophe forms for L'Aquila. `Reggio` deliberately remains ambiguous between
-Emilia and Calabria. Candidate districts and non-administrative quarters were excluded.
-See [provenance and setup](docs/research/italian-location-rules.md). Deploy the rule
-file, configure the Italy instance and import IT.txt explicitly. The read-only GeoNames
-directory bind preserves the existing PL.txt path while allowing IT.txt. No host files
-or populated environment files were edited here. The collector's companion branch
-`feat/italian-source-expansion` contains the 31 free feeds and CAP bulletin research;
+Emilia and Calabria. New candidates are GeoNames municipal seats; populated-place districts and
+non-administrative quarters remain excluded from automatic expansion.
+See [provenance and setup](docs/research/italian-location-rules.md). Deploy the
+application, clear stale overrides or refresh them, and import IT.txt explicitly.
+The read-only GeoNames directory bind preserves the existing PL.txt path while allowing
+IT.txt. No host files or populated environment files were edited here. The collector's
+companion expansion contains 49 Italian RSS feeds and CAP bulletin research.
 Civil Protection alert-zone identifiers remain distinct from GeoNames city IDs.
 
 ### General place lookup for map navigation
@@ -595,5 +596,25 @@ in the global Top news view while preserving order, dates and ambiguous reports.
 The frontend shows identified city/country names and source attribution. Reports
 without a supported city show country coverage; no topic or event coordinates are
 inferred from collection context. Deploy country services before the companion frontend.
-Country GeoNames imports and the correct `EAGLE_EYE_LOCATION_RULES_FILE` are required.
+Country GeoNames imports are required; PL/IT use bundled rules unless explicitly overridden.
 No rule changes, new geocoder or ongoing-event classification is added.
+
+### Locality coverage and import diagnostics (24 December 2026)
+
+Polish rules now retain 1,757 locality IDs and 6,642 supplemental forms, including
+municipal seats that require no extra inflection. Italian rules retain 8,374
+GeoNames municipal-seat records and 17,445 name forms, including Amatrice, Norcia,
+Positano and Riomaggiore. These are source snapshot records, not an assertion that
+all are current independent municipalities or that every alias/village is covered.
+The existing matcher now also handles subject-before-verb and time-adverb wording,
+with negation, unconfirmed reports and risk-only Italian wording kept separate.
+No severity, active-event status, demonym inference or geocoder was added.
+
+GET `/internal/geonames/coverage` reports the loaded rule source (`bundled` or
+`override`), configured/imported city counts, missing imports and invalid coordinates,
+with at most 20 sample IDs per problem. It reads only and stays internal; it does
+not create coordinates, import files at startup or rewrite history. See
+[refresh commands and deployment checklist](docs/research/locality-coverage-operations.md).
+The wider candidate set is still fetched from Mongo once per nonempty response page;
+no benchmark or test suite was run for this expansion. Performance under concurrent
+traffic remains an operator validation item.

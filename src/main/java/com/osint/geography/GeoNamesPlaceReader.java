@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 import static java.nio.file.Files.newBufferedReader;
 import static com.osint.geography.GeoNamesCodes.*;
 
-/** Reader skeleton for an instance's local GeoNames country file. */
+/** Imports an instance's local GeoNames country file, including its source coordinates. */
 @Component
 public class GeoNamesPlaceReader {
 

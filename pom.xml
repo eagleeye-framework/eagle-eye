@@ -95,6 +95,19 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>docs/research</directory>
+                <targetPath>location-rules</targetPath>
+                <includes>
+                    <include>poland-event-location-rules.json</include>
+                    <include>italy-event-location-rules.json</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>com.github.eirslett</groupId>

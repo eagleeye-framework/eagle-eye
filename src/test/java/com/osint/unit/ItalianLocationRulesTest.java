@@ -91,6 +91,18 @@ class ItalianLocationRulesTest {
         assertNull(candidates.locateFeeds(Flux.just(ambiguous)).blockFirst().eventLocation());
     }
 
+    @Test
+    void municipalSeatsOutsideTheOriginalCitySelectionCanProduceEvidenceBasedMarkers() {
+        for (var item : List.of(new String[]{"3183121", "Amatrice"},
+                new String[]{"3172208", "Norcia"}, new String[]{"3170051", "Positano"})) {
+            assertTrue(rules.localityAliases().containsKey(item[0]));
+            var service = service(place(item[0], item[1], 42, 12));
+            var report = SourceDefinition.builder().id("municipal-seat")
+                    .rssItem(new RssItem("Un incendio è divampato a " + item[1] + ".", null, null, null, null)).build();
+            assertEquals(item[0], service.locateFeeds(Flux.just(report)).blockFirst().eventLocation().placeId());
+        }
+    }
+
     private Place place(String id, String name, double latitude, double longitude) {
         return Place.builder().geoId(id).name(name).countryCode("IT").placeType(PlaceType.LOCALITY)
                 .latitude(latitude).longitude(longitude).build();
@@ -114,6 +126,7 @@ class ItalianLocationRulesTest {
                 });
         var service = new FeedService(history, mapper, new PlaceService(places));
         ReflectionTestUtils.setField(service, "locationRulesFile", rulesPath);
+        ReflectionTestUtils.setField(service, "locationRulesCountry", "it");
         return service;
     }
 }

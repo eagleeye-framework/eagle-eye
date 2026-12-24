@@ -5,6 +5,7 @@ import com.osint.db.model.Place;
 import com.osint.model.EventLocation;
 import com.osint.model.SourceDefinition;
 import com.osint.model.PlaceLookupResult;
+import com.osint.model.PlaceCoverage;
 import com.osint.db.model.PlaceType;
 import com.osint.db.repository.FeedHistoryRepository;
 import com.osint.geography.LocationRules;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -23,6 +25,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.File;
+import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.text.Normalizer;
@@ -50,6 +53,20 @@ public class FeedService {
 
     @Value("${eagle-eye.location-rules.file:}")
     private String locationRulesFile;
+
+    @Value("${eagle-eye.geonames.country-code:pl}")
+    private String locationRulesCountry = "pl";
+
+    private RulesSnapshot rulesSnapshot;
+
+    private record RulesSnapshot(String source, long modified, long size, LocationRules rules) { }
+
+    /** Internal import diagnostics; does not create places or infer coordinates. */
+    public Mono<PlaceCoverage> placeCoverage() {
+        return Mono.fromCallable(() -> placeService.coverage(loadLocationRules(true),
+                        locationRulesFile == null || locationRulesFile.isBlank() ? "bundled" : "override"))
+                .subscribeOn(Schedulers.boundedElastic());
+    }
 
     public Mono<PlaceLookupResult> lookupPlaces(String country, String keyword, PlaceType type, String region) {
         return Mono.fromCallable(() -> placeService.lookup(country, keyword, type, region, loadLocationRules(false)))
@@ -341,19 +358,42 @@ public class FeedService {
                 : Optional.of(LocationRules.Result.MENTION);
     }
 
-    private LocationRules loadLocationRules(boolean required) {
-        if (locationRulesFile == null || locationRulesFile.isBlank()) {
-            if (required) {
-                throw new IllegalStateException("Set EAGLE_EYE_LOCATION_RULES_FILE for locality matching");
-            }
+    private synchronized LocationRules loadLocationRules(boolean required) {
+        var country = locationRulesCountry.toLowerCase(Locale.ROOT);
+        var overridden = locationRulesFile != null && !locationRulesFile.isBlank();
+        var bundled = switch (country) {
+            case "pl" -> "location-rules/poland-event-location-rules.json";
+            case "it" -> "location-rules/italy-event-location-rules.json";
+            default -> null;
+        };
+        if (!overridden && bundled == null) {
+            if (required) throw new IllegalStateException("No location rules for configured country");
             return null;
         }
+        var file = overridden ? new File(locationRulesFile) : null;
+        var source = country + ":" + (overridden ? locationRulesFile : bundled);
+        var modified = overridden ? file.lastModified() : 0L;
+        var size = overridden ? file.length() : 0L;
+        if (rulesSnapshot != null && rulesSnapshot.source().equals(source)
+                && rulesSnapshot.modified() == modified && rulesSnapshot.size() == size) {
+            return rulesSnapshot.rules();
+        }
         try {
-            return mapper.readValue(new File(locationRulesFile), LocationRules.class);
-        } catch (JacksonException e) {
-            if (required) {
-                throw e;
+            LocationRules rules;
+            if (overridden) {
+                rules = mapper.readValue(file, LocationRules.class);
+            } else {
+                try (var input = new ClassPathResource(bundled).getInputStream()) {
+                    rules = mapper.readValue(input, LocationRules.class);
+                }
             }
+            if (!country.equalsIgnoreCase(rules.countryCode())) {
+                throw new IllegalStateException("Location rules do not match configured country");
+            }
+            rulesSnapshot = new RulesSnapshot(source, modified, size, rules);
+            return rules;
+        } catch (JacksonException | IOException e) {
+            if (required) throw new IllegalStateException("Could not load configured location rules", e);
             log.warn("Could not load location rules for alias lookup. Using literal search.");
             return null;
         }

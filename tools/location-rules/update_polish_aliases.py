@@ -140,8 +140,8 @@ def main():
         entry = {"mentions": missing}
         if name in KEYWORDS:
             entry["keywords"] = KEYWORDS[name]
-        if missing or name in KEYWORDS:
-            aliases[place.geo_id] = entry
+        # IDs also define marker candidates, even when GeoNames already has every form.
+        aliases[place.geo_id] = entry
     update_rules(args.rules, aliases)
     print(f"Matched {len(cities)} cities and added {sum(len(entry['mentions']) for entry in aliases.values())} "
           f"forms across {len(aliases)} locality records.")

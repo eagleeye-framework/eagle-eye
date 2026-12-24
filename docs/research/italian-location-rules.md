@@ -6,7 +6,7 @@ schema and FeedService matcher; no new recognition engine is introduced.
 
 ## Coverage and provenance
 
-The file contains 15 ordered rules and 1,294 configured name forms for 159 imported
+The file contains 23 ordered rules and 17,445 configured name forms for 8,374 imported
 Italian locality IDs across all 20 GeoNames first-level administrative groups.
 Names/IDs were sourced from the free [GeoNames Italy dump](https://download.geonames.org/export/dump/IT.zip)
 on 20 December 2026. GeoNames data is CC BY 4.0 and supplied without an accuracy guarantee:
@@ -14,11 +14,11 @@ https://download.geonames.org/export/dump/readme.txt.
 
 Country-file SHA-256: `8ea39ab5150a9984216f8c8dbb35363945dbc7e466ec011a91eecd1f407428d2`.
 
-Select country IT regional/provincial seats (PPLC/PPLA/PPLA2), large municipal seats
-(PPLA3 with population at least 50,000), plus the sourced Sanremo municipal seat.
-Populated-place districts (PPLX) and other non-administrative populated places (PPL)
-were excluded from this initial city-center set, including Rome/Naples/Turin quarters.
-This is deliberately incomplete city coverage, not all Italian municipalities.
+The 24 December expansion selects all PPLC/PPLA/PPLA2/PPLA3 seats in the owner's
+existing IT.txt snapshot and retains previously reviewed aliases. GeoNames contains
+historical/duplicate municipal-seat records: this count is not a current ISTAT
+municipality count. Other PPL/PPLX settlements and quarters are not automatically
+promoted. This is finite source coverage, not every possible Italian locality.
 [The provenance table](italian-locality-alias-provenance.tsv) records every selected ID,
 name, feature code, snapshot population and configured-form count. Coordinates are
 not copied into the rule file: live coordinates always come from imported places.
@@ -56,45 +56,26 @@ negation, cancellation, institutions, aliases, title/description priority and am
 Reggio. Test suites are left for the owner to run. JSON and regex compilation checks
 validate syntax, not the semantic correctness of every rule or alias.
 
-## Deployment
+## Refresh and deployment
 
-1. Place the extracted GeoNames Italy file at `/opt/eagle-eye/geonames/IT.txt` on
-   the Docker host. Preserve the existing `PL.txt` and Mongo volumes.
-2. From the Eagle Eye checkout on the host, copy the reviewed rules:
+The rulebook is now bundled in the JAR. Leave `EAGLE_EYE_LOCATION_RULES_FILE` empty
+for the deployed country defaults, or explicitly maintain the host JSON override.
+The Italy instance still requires `EAGLE_EYE_NATION_ID=it`, a readable IT.txt at
+`EAGLE_EYE_GEONAMES_FILE`, and the explicit internal import. See
+[coverage diagnostics and operator commands](locality-coverage-operations.md).
+No populated server files, containers or databases were changed in this task.
 
-   ```bash
-   install -m 0644 docs/research/italy-event-location-rules.json /opt/eagle-eye/location-rules/it.json
-   ```
+Reproduce the alias merge from the repository root:
 
-3. Set these in the existing protected `/etc/eagle-eye/it.env`, preserving Mongo
-   credentials, country topics, collections and every unrelated setting:
+```bash
+python3 tools/location-rules/expand_locality_aliases.py IT /path/to/IT.txt \
+  docs/research/italy-event-location-rules.json \
+  docs/research/italian-locality-alias-provenance.tsv
+```
 
-   ```dotenv
-   EAGLE_EYE_NATION_ID=it
-   EAGLE_EYE_GEONAMES_FILE=/data/geonames/IT.txt
-   EAGLE_EYE_LOCATION_RULES_FILE=/data/location-rules/it.json
-   ```
-
-4. Deploy the Italy application through its normal verified-artifact workflow so
-   it reads the updated environment. The Compose bind now exposes the existing
-   `/opt/eagle-eye/geonames` directory at `/data/geonames` read-only. This preserves
-   Poland's configured file path and also makes IT.txt available; it creates no
-   host files and performs no import at startup. The directory already exists
-   wherever the previous PL.txt bind was valid. Countries share these public files,
-   not a security-isolated dictionary mount.
-5. Trigger the configured Italy import from the host's internal Docker network:
-
-   ```bash
-   docker run --rm --network backbone curlimages/curl:8.12.1 \
-     --silent --show-error --fail-with-body --max-time 1800 \
-     --request POST --write-out '\nHTTP %{http_code}\n' \
-     'http://eagle-eye-it:8080/internal/geonames/import'
-   ```
-
-   HTTP 204 means completion. Keep this administrative route internal. The source
-   registry is configured separately in the Italy collector. No populated server
-   file or running container was changed by this repository update.
-
-Both public rule files are now included in the Docker build's test context; the
-runtime still uses the configured host-mounted rule file. No database migration,
-news-history rewrite or collection/publisher-geography inference is performed.
+This merges reviewed forms and sourced Latin-script alternatives into the existing
+rulebook. It does not discard reviewed shorthand such as ambiguous `Reggio`.
+Imported non-Latin names remain available through imported places independently.
+The JSON examples include `Un incendio è divampato a Roma`, time-adverb variants,
+negated variants, unconfirmed reports and risk-only wording. They remain fixtures
+for the owner to run; syntax/compilation checks do not prove semantic completeness.
