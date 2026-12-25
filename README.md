@@ -632,11 +632,11 @@ IDs, extracts, page properties, coordinates, licence metadata and API errors.
 The interface awaits the owner's HTTP implementation. The About endpoint remains
 at its existing scaffold stage.
 
-For search, the intended parameters are `action=query`, `list=search`,
-`srnamespace=0`, `srsearch=<place name>`, `format=json`, `formatversion=2`.
-For a resolved page, use `action=query`, `pageids=<selected page ID>`,
-`prop=extracts|info|pageprops|coordinates`, `exintro=1`, `explaintext=1`,
-`inprop=url`, `meta=siteinfo`, `siprop=rightsinfo`, and the same JSON version.
+Request defaults live in `application.yml` under `common-parameters`,
+`search-parameters` and `introduction-parameters`, bound by `WikipediaProperties`.
+These configure the JSON version, namespace, extracts and source metadata.
+The future caller combines common and operation parameters, supplying `srsearch`
+for the place name or `pageids` for the selected article at request time.
 See [Search](https://www.mediawiki.org/wiki/API:Search),
 [TextExtracts](https://www.mediawiki.org/wiki/Extension:TextExtracts) and
 [Siteinfo](https://www.mediawiki.org/wiki/API:Siteinfo).

@@ -59,3 +59,17 @@ eagle-eye:
       it: https://it.wikipedia.org/w/api.php
       pl: https://pl.wikipedia.org/w/api.php
       en: https://en.wikipedia.org/w/api.php
+    common-parameters:
+      action: query
+      format: json
+      formatversion: "2"
+    search-parameters:
+      list: search
+      srnamespace: "0"
+    introduction-parameters:
+      prop: extracts|info|pageprops|coordinates
+      exintro: "1"
+      explaintext: "1"
+      inprop: url
+      meta: siteinfo
+      siprop: rightsinfo
