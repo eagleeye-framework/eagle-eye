@@ -643,10 +643,18 @@ See [Search](https://www.mediawiki.org/wiki/API:Search),
 [TextExtracts](https://www.mediawiki.org/wiki/Extension:TextExtracts) and
 [Siteinfo](https://www.mediawiki.org/wiki/API:Siteinfo).
 
-`WikipediaPlaceMapper.toInformation(place, page, language, rights, retrievedAt)`
-projects a caller-selected page into the existing `PlaceInformation` DTO. It maps
-the plain-text extract to INTRODUCTION and preserves source attribution, revision,
-licence and retrieval time. An empty extract produces an empty section list.
-Missing/disambiguation pages are rejected. The caller owns geographic page matching,
-HTTP, language fallback and additional History/Culture/Travel content extraction.
-Search snippets can contain HTML and are kept in the provider DTO only.
+`WikipediaPlaceMapper` provides declarative projections for the About window:
+
+- `toSource(page, language, rights, retrievedAt)` maps article attribution,
+  revision, URL, licence metadata and retrieval time.
+- `toIntroduction(page, sourceIds)` maps a selected plain-text extract into an
+  INTRODUCTION section titled Overview.
+- `toInformation(place, language, sections, sources)` maps the resolved GeoNames
+  identity and the caller's content lists into the frontend response.
+
+The service owns article selection, validation, API errors, empty-content handling
+and section/source list assembly. HISTORY, CULTURE and TRAVEL_TIPS use the existing
+section structure when the service supplies those sections.
+See the [response example](docs/examples/place-information.json), whose angle-bracket
+values are placeholders. The frontend can render the section list and resolve
+attribution links using each section's `sourceIds` and the response's `sources`.

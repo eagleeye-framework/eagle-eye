@@ -1,0 +1,28 @@
+{
+  "placeId": "3177438",
+  "name": "Eboli",
+  "countryCode": "it",
+  "language": "it",
+  "sections": [
+    {
+      "type": "INTRODUCTION",
+      "title": "Overview",
+      "text": "<plain-text introduction from the selected Wikipedia article>",
+      "sourceIds": ["wikipedia:it:<pageId>"]
+    }
+  ],
+  "sources": [
+    {
+      "id": "wikipedia:it:<pageId>",
+      "provider": "Wikipedia",
+      "title": "Eboli",
+      "language": "it",
+      "url": "https://it.wikipedia.org/wiki/Eboli",
+      "revisionId": "<revisionId>",
+      "attributionText": "Eboli — Wikipedia contributors",
+      "licenseName": "<licence name supplied by Wikipedia>",
+      "licenseUrl": "<licence URL supplied by Wikipedia>",
+      "retrievedAt": "2026-12-25T10:00:00Z"
+    }
+  ]
+}
