@@ -70,3 +70,14 @@ eagle-eye:
       inprop: url
       meta: siteinfo
       siprop: rightsinfo
+
+  wikidata:
+    endpoint: ${EAGLE_EYE_WIKIDATA_ENDPOINT:https://www.wikidata.org/w/api.php}
+    user-agent: ${EAGLE_EYE_WIKIDATA_USER_AGENT:${eagle-eye.wikipedia.user-agent}}
+    timeout: ${EAGLE_EYE_WIKIDATA_TIMEOUT:5s}
+    geonames-property: P1566
+    parameters:
+      action: wbgetentities
+      format: json
+      formatversion: "2"
+      props: claims

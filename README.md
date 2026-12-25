@@ -658,3 +658,24 @@ section structure when the service supplies those sections.
 See the [response example](docs/examples/place-information.json), whose angle-bracket
 values are placeholders. The frontend can render the section list and resolve
 attribution links using each section's `sourceIds` and the response's `sources`.
+
+### Wikidata verification groundwork
+
+`WikidataClient.getEntity(entityId)` declares retrieval for a Wikipedia
+`pageprops.wikibase_item` Q identifier. `eagle-eye.wikidata` in `application.yml`
+configures one endpoint, User-Agent, timeout, request parameters and the GeoNames
+property identifier `P1566`. Environment and Compose settings support instance
+configuration. The User-Agent inherits the Wikipedia setting by default.
+
+`WikidataResponse` maps `entities`, property-grouped claim lists, statement ranks,
+snak types, typed data values and API errors. Heterogeneous data values use
+`JsonNode` so object-valued claims can coexist with GeoNames ID strings. Missing
+entity markers are preserved as returned. Missing claims and unavailable values
+remain for the service to interpret.
+
+The client is a method declaration awaiting the owner's HTTP implementation.
+The service owns entity validation, claim/rank selection and comparison with
+`Place.geoId()`. The configuration requests `wbgetentities` with `props=claims`;
+the caller supplies `ids=<Q identifier>` at request time. See
+[Wikibase API](https://www.mediawiki.org/wiki/Wikibase/API) and
+[Wikidata JSON format](https://www.wikidata.org/wiki/Wikidata:Data_formats).
