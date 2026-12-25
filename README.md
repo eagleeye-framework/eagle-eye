@@ -621,8 +621,10 @@ traffic remains an operator validation item.
 
 ### Wikipedia place response groundwork
 
-`eagle-eye.wikipedia` binds the Italian, Polish and English Action API endpoints,
-a country-based default language, User-Agent and timeout. Optional settings are
+`eagle-eye.wikipedia` binds one instance-specific Action API `endpoint`,
+a country-based default language, User-Agent and timeout. The endpoint defaults
+to the configured language edition. Use `prop.endpoint()` in the client.
+Optional settings are `EAGLE_EYE_WIKIPEDIA_ENDPOINT`,
 `EAGLE_EYE_WIKIPEDIA_DEFAULT_LANGUAGE`, `EAGLE_EYE_WIKIPEDIA_USER_AGENT` and
 `EAGLE_EYE_WIKIPEDIA_TIMEOUT`. Wikimedia's free public API needs no API key.
 
