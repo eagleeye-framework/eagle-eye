@@ -50,3 +50,12 @@ eagle-eye:
   mongo:
     history-collection: ${EAGLE_EYE_MONGO_COLLECTION:feed_history_pl}
     places-collection: ${EAGLE_EYE_MONGO_PLACES_COLLECTION:locations_pl}
+
+  wikipedia:
+    default-language: ${EAGLE_EYE_WIKIPEDIA_DEFAULT_LANGUAGE:${EAGLE_EYE_NATION_ID:pl}}
+    user-agent: ${EAGLE_EYE_WIKIPEDIA_USER_AGENT:EagleEye/0.1 (+https://github.com/eagleeye-framework/eagle-eye)}
+    timeout: ${EAGLE_EYE_WIKIPEDIA_TIMEOUT:5s}
+    endpoints:
+      it: https://it.wikipedia.org/w/api.php
+      pl: https://pl.wikipedia.org/w/api.php
+      en: https://en.wikipedia.org/w/api.php

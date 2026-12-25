@@ -618,3 +618,33 @@ not create coordinates, import files at startup or rewrite history. See
 The wider candidate set is still fetched from Mongo once per nonempty response page;
 no benchmark or test suite was run for this expansion. Performance under concurrent
 traffic remains an operator validation item.
+
+### Wikipedia place response groundwork
+
+`eagle-eye.wikipedia` binds the Italian, Polish and English Action API endpoints,
+a country-based default language, User-Agent and timeout. Optional settings are
+`EAGLE_EYE_WIKIPEDIA_DEFAULT_LANGUAGE`, `EAGLE_EYE_WIKIPEDIA_USER_AGENT` and
+`EAGLE_EYE_WIKIPEDIA_TIMEOUT`. Wikimedia's free public API needs no API key.
+
+`WikipediaClient` declares search and introductory-page retrieval methods.
+`WikipediaResponse` maps `formatversion=2` search hits, page lists, URLs, revision
+IDs, extracts, page properties, coordinates, licence metadata and API errors.
+The interface awaits the owner's HTTP implementation. The About endpoint remains
+at its existing scaffold stage.
+
+For search, the intended parameters are `action=query`, `list=search`,
+`srnamespace=0`, `srsearch=<place name>`, `format=json`, `formatversion=2`.
+For a resolved page, use `action=query`, `pageids=<selected page ID>`,
+`prop=extracts|info|pageprops|coordinates`, `exintro=1`, `explaintext=1`,
+`inprop=url`, `meta=siteinfo`, `siprop=rightsinfo`, and the same JSON version.
+See [Search](https://www.mediawiki.org/wiki/API:Search),
+[TextExtracts](https://www.mediawiki.org/wiki/Extension:TextExtracts) and
+[Siteinfo](https://www.mediawiki.org/wiki/API:Siteinfo).
+
+`WikipediaPlaceMapper.toInformation(place, page, language, rights, retrievedAt)`
+projects a caller-selected page into the existing `PlaceInformation` DTO. It maps
+the plain-text extract to INTRODUCTION and preserves source attribution, revision,
+licence and retrieval time. An empty extract produces an empty section list.
+Missing/disambiguation pages are rejected. The caller owns geographic page matching,
+HTTP, language fallback and additional History/Culture/Travel content extraction.
+Search snippets can contain HTML and are kept in the provider DTO only.
