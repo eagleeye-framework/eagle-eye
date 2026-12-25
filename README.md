@@ -661,7 +661,7 @@ attribution links using each section's `sourceIds` and the response's `sources`.
 
 ### Wikidata verification groundwork
 
-`WikidataClient.getEntity(entityId)` declares retrieval for a Wikipedia
+`WikidataClient.getEntity(entityId)` retrieves claims for a Wikipedia
 `pageprops.wikibase_item` Q identifier. `eagle-eye.wikidata` in `application.yml`
 configures one endpoint, User-Agent, timeout, request parameters and the GeoNames
 property identifier `P1566`. Environment and Compose settings support instance
@@ -673,9 +673,17 @@ snak types, typed data values and API errors. Heterogeneous data values use
 entity markers are preserved as returned. Missing claims and unavailable values
 remain for the service to interpret.
 
-The client is a method declaration awaiting the owner's HTTP implementation.
-The service owns entity validation, claim/rank selection and comparison with
-`Place.geoId()`. The configuration requests `wbgetentities` with `props=claims`;
-the caller supplies `ids=<Q identifier>` at request time. See
+The concrete Spring client builds its WebClient from the Boot-configured builder.
+It accepts canonical positive Q identifiers, sends the configured User-Agent,
+applies the configured timeout and limits response buffering using
+`max-in-memory-size` (default 2MB). HTTP failures, API error bodies, empty bodies
+and responses lacking the requested entity propagate as errors. Missing-entity
+markers remain in the returned DTO for the service to interpret.
+
+The configuration requests `wbgetentities` with `props=claims`; the client supplies
+`ids=<Q identifier>` at request time. `PlaceService` receives the client through
+constructor injection in the in-progress service implementation. The service owns
+claim/rank selection and comparison with `Place.geoId()`.
+Its place-information matching method is still being implemented. See
 [Wikibase API](https://www.mediawiki.org/wiki/Wikibase/API) and
 [Wikidata JSON format](https://www.wikidata.org/wiki/Wikidata:Data_formats).

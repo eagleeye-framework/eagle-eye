@@ -75,6 +75,7 @@ eagle-eye:
     endpoint: ${EAGLE_EYE_WIKIDATA_ENDPOINT:https://www.wikidata.org/w/api.php}
     user-agent: ${EAGLE_EYE_WIKIDATA_USER_AGENT:${eagle-eye.wikipedia.user-agent}}
     timeout: ${EAGLE_EYE_WIKIDATA_TIMEOUT:5s}
+    max-in-memory-size: ${EAGLE_EYE_WIKIDATA_MAX_IN_MEMORY_SIZE:2MB}
     geonames-property: P1566
     parameters:
       action: wbgetentities
