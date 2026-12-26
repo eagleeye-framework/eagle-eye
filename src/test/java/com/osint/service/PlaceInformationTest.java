@@ -56,12 +56,14 @@ class PlaceInformationTest {
     }
 
     @Test
-    void returnsVerifiedOverviewWithAttributionThroughRest() {
+    void returnsVerifiedDescriptionWithAttributionThroughRest() {
         configure("3177438", "preferred");
         var client = WebTestClient.bindToController(new PlaceInformationController(service, "it", Duration.ofSeconds(55))).build();
         client.get().uri("/api/places/3177438/about?nationId=it").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.placeId").isEqualTo("3177438")
                 .jsonPath("$.sections[0].text").isEqualTo("An overview.")
+                .jsonPath("$.sections[0].type").isEqualTo("DESCRIPTION")
+                .jsonPath("$.sections[0].title").isEqualTo("Description")
                 .jsonPath("$.sources[0].licenseName").isEqualTo("CC BY-SA")
                 .jsonPath("$.sections[0].sourceIds[0]").isEqualTo("wikipedia:it:12");
     }
@@ -85,7 +87,7 @@ class PlaceInformationTest {
     }
 
     @Test
-    void distinguishesMissingOverviewFromProviderFailure() {
+    void distinguishesMissingDescriptionFromProviderFailure() {
         configure("999", "normal");
         var client = WebTestClient.bindToController(new PlaceInformationController(service, "it", Duration.ofSeconds(55))).build();
         client.get().uri("/api/places/3177438/about?nationId=it").exchange().expectStatus().isNotFound();
