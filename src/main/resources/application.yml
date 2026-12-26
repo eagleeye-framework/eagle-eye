@@ -50,3 +50,35 @@ eagle-eye:
   mongo:
     history-collection: ${EAGLE_EYE_MONGO_COLLECTION:feed_history_pl}
     places-collection: ${EAGLE_EYE_MONGO_PLACES_COLLECTION:locations_pl}
+
+  wikipedia:
+    default-language: ${EAGLE_EYE_WIKIPEDIA_DEFAULT_LANGUAGE:${EAGLE_EYE_NATION_ID:pl}}
+    endpoint: ${EAGLE_EYE_WIKIPEDIA_ENDPOINT:https://${eagle-eye.wikipedia.default-language}.wikipedia.org/w/api.php}
+    user-agent: ${EAGLE_EYE_WIKIPEDIA_USER_AGENT:EagleEye/0.1 (+https://github.com/eagleeye-framework/eagle-eye)}
+    timeout: ${EAGLE_EYE_WIKIPEDIA_TIMEOUT:5s}
+    common-parameters:
+      action: query
+      format: json
+      formatversion: "2"
+    search-parameters:
+      list: search
+      srnamespace: "0"
+    introduction-parameters:
+      prop: extracts|info|pageprops|coordinates
+      exintro: "1"
+      explaintext: "1"
+      inprop: url
+      meta: siteinfo
+      siprop: rightsinfo
+
+  wikidata:
+    endpoint: ${EAGLE_EYE_WIKIDATA_ENDPOINT:https://www.wikidata.org/w/api.php}
+    user-agent: ${EAGLE_EYE_WIKIDATA_USER_AGENT:${eagle-eye.wikipedia.user-agent}}
+    timeout: ${EAGLE_EYE_WIKIDATA_TIMEOUT:5s}
+    max-in-memory-size: ${EAGLE_EYE_WIKIDATA_MAX_IN_MEMORY_SIZE:2MB}
+    geonames-property: P1566
+    parameters:
+      action: wbgetentities
+      format: json
+      formatversion: "2"
+      props: claims

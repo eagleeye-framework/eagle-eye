@@ -80,6 +80,6 @@ class PlaceCoverageTest {
                     assertEquals("findAllById", method.getName(), "Coverage must never write or trigger an import");
                     return List.of(places);
                 });
-        return new FeedService(null, mapper, new PlaceService(repository));
+        return new FeedService(null, mapper, com.osint.support.PlaceServices.withRepository(repository));
     }
 }
