@@ -1,4 +1,4 @@
-package com.osint.unit;
+package com.osint.ingestion;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.Binder;

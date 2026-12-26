@@ -73,7 +73,12 @@ The shared smoke action checks default startup and stops the application afterwa
 - `com.osint.source`: GeographicScope, SourceChannel and PublisherClassification.
 - `tools/model-generation`: generate provider article records from
   `docs/schemas/allnewsapi-article.schema.json` into target/generated-sources/articles.
-- `src/test/java/com/osint/unit` and `integration`: standard Maven test packages.
+- `src/test/java/com/osint/`: unit tests mirror application packages (`api`,
+  `service`, `db/repository`, `geography`, `ingestion`, `mapper`, `model`,
+  `wikidata`); shared fixtures live in `support`.
+- `tests-integration/java/com/osint/integration/`: integration tests, registered
+  as an additional Maven test source directory. Their existing environment-based
+  opt-in conditions and `./mvnw verify` execution are unchanged.
 - `compose.eagle-eye.yaml`: application-only deployment; `compose.yaml` is ignored,
   host-local general infrastructure, with inline APISIX configuration.
 

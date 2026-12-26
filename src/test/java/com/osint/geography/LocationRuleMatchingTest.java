@@ -1,5 +1,6 @@
-package com.osint.unit;
+package com.osint.geography;
 
+import com.osint.support.TestPlaces;
 import com.osint.db.model.Place;
 import com.osint.geography.LocationRules;
 import com.osint.service.FeedService;

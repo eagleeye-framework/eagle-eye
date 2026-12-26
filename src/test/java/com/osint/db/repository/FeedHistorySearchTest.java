@@ -1,4 +1,4 @@
-package com.osint.unit;
+package com.osint.db.repository;
 
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.repository.FeedHistorySearchImpl;

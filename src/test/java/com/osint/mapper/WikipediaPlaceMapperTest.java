@@ -1,4 +1,4 @@
-package com.osint.unit;
+package com.osint.mapper;
 
 import com.osint.db.model.Place;
 import com.osint.mapper.WikipediaPlaceMapper;

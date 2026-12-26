@@ -10,6 +10,7 @@ COPY docs/examples/collector-raw-report.json ./docs/examples/
 COPY docs/research/poland-event-location-rules.json docs/research/italy-event-location-rules.json ./docs/research/
 COPY tools/model-generation/package*.json tools/model-generation/generate-models.cjs ./tools/model-generation/
 COPY src/ src/
+COPY tests-integration/ tests-integration/
 RUN ./mvnw -B -ntp verify
 
 FROM eclipse-temurin:27.0.1.1_4-jre-resolute

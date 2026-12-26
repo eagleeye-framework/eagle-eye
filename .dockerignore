@@ -20,3 +20,6 @@
 !tools/model-generation/generate-models.cjs
 !src/
 !src/**
+!tests-integration/
+!tests-integration/java/
+!tests-integration/java/**

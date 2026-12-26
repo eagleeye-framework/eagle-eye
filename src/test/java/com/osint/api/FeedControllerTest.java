@@ -1,5 +1,6 @@
-package com.osint.unit;
+package com.osint.api;
 
+import com.osint.support.TestPlaces;
 import java.lang.reflect.Proxy;
 import java.time.Instant;
 import java.util.List;

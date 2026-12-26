@@ -1,4 +1,4 @@
-package com.osint.unit;
+package com.osint.model;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

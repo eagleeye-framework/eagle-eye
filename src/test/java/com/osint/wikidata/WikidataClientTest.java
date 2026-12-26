@@ -1,4 +1,4 @@
-package com.osint.unit;
+package com.osint.wikidata;
 
 import com.osint.wikidata.WikidataClient;
 import com.osint.wikidata.WikidataProperties;
