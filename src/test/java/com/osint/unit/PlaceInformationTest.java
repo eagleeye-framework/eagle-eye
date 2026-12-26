@@ -14,6 +14,7 @@ import com.osint.wikipedia.WikipediaProperties;
 import com.osint.wikipedia.WikipediaResponse;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -56,7 +57,7 @@ class PlaceInformationTest {
     @Test
     void returnsVerifiedOverviewWithAttributionThroughRest() {
         configure("3177438", "preferred");
-        var client = WebTestClient.bindToController(new PlaceInformationController(service, "it")).build();
+        var client = WebTestClient.bindToController(new PlaceInformationController(service, "it", Duration.ofSeconds(55))).build();
         client.get().uri("/api/places/3177438/about?nationId=it").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.placeId").isEqualTo("3177438")
                 .jsonPath("$.sections[0].text").isEqualTo("An overview.")
@@ -85,7 +86,7 @@ class PlaceInformationTest {
     @Test
     void distinguishesMissingOverviewFromProviderFailure() {
         configure("999", "normal");
-        var client = WebTestClient.bindToController(new PlaceInformationController(service, "it")).build();
+        var client = WebTestClient.bindToController(new PlaceInformationController(service, "it", Duration.ofSeconds(55))).build();
         client.get().uri("/api/places/3177438/about?nationId=it").exchange().expectStatus().isNotFound();
         when(wikipedia.search("Eboli")).thenReturn(Mono.error(new IllegalStateException("Provider unavailable")));
         client.get().uri("/api/places/3177438/about?nationId=it").exchange().expectStatus().isEqualTo(502);
