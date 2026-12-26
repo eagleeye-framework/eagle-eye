@@ -18,7 +18,20 @@ public record WikipediaResponse(Query query, ApiError error,
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Page(Long pageid, Integer ns, String title, String fullurl, Long lastrevid,
                        String extract, Boolean missing, Map<String, Object> pageprops,
-                       List<Coordinate> coordinates) { }
+                       List<Coordinate> coordinates, String pageimage, Thumbnail thumbnail,
+                       String imagerepository, List<ImageInfo> imageinfo) { }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Thumbnail(String source, Integer width, Integer height) { }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ImageInfo(String url, String descriptionurl, String descriptionshorturl,
+                            Long size, Integer width, Integer height, String mime,
+                            Map<String, ImageMetadata> extmetadata) { }
+
+    /** Provider values, including artist and credit, may contain HTML; they are not display-ready. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ImageMetadata(String value, String source) { }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Coordinate(Double lat, Double lon, String globe, Boolean primary) { }

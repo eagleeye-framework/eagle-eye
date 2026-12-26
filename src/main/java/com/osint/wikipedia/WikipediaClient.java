@@ -51,4 +51,25 @@ public class WikipediaClient {
                 .bodyToMono(WikipediaResponse.class)
                 .timeout(prop.timeout());
     }
+
+    /** Retrieves file metadata for the bare filename returned in pageimage. */
+    public Mono<WikipediaResponse> imageInfo(String fileName) {
+        return Mono.defer(() -> {
+            if (fileName == null || fileName.isBlank()) {
+                return Mono.error(new IllegalArgumentException("An image filename is required"));
+            }
+            return webClient.get()
+                    .uri(UriComponentsBuilder.fromUri(prop.imageInfoEndpoint())
+                            .queryParams(MultiValueMap.fromSingleValue(prop.commonParameters()))
+                            .queryParams(MultiValueMap.fromSingleValue(prop.imageInfoParameters()))
+                            .queryParam("titles", "{title}")
+                            .encode()
+                            .buildAndExpand("File:" + fileName)
+                            .toUri())
+                    .header("User-Agent", prop.userAgent())
+                    .retrieve()
+                    .bodyToMono(WikipediaResponse.class)
+                    .timeout(prop.timeout());
+        });
+    }
 }

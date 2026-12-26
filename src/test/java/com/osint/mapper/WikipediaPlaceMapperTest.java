@@ -43,9 +43,31 @@ class WikipediaPlaceMapperTest {
         assertEquals("Source licence", source.licenseName());
         assertEquals("https://example.org/licence", source.licenseUrl());
         assertEquals(retrieved, source.retrievedAt());
+        assertNull(result.image());
         var json = JsonMapper.builder().build().valueToTree(result);
         assertTrue(json.get("sections").isArray());
         assertTrue(json.get("sources").isArray());
         assertNull(json.get("query"));
+    }
+
+    @Test
+    void includesAnOptionalImageWithSeparateFileAttribution() {
+        var place = Place.builder().geoId("3177438").name("Eboli").countryCode("IT").build();
+        var thumbnail = new WikipediaResponse.Thumbnail("https://example.org/thumbnail.jpg", 960, 640);
+        var file = JsonMapper.builder().build().readValue("""
+                {"url":"https://example.org/original.jpg",
+                 "descriptionurl":"https://example.org/wiki/File:Example.jpg"}
+                """, WikipediaResponse.ImageInfo.class);
+        var image = mapper.toImage(thumbnail, "Example.jpg", "An example image", file,
+                "Example creator", "Example credit", "Example attribution", "CC BY 4.0",
+                "https://creativecommons.org/licenses/by/4.0/");
+        var response = mapper.toInformation(place, "it", List.of(), List.of(), image);
+        var json = JsonMapper.builder().build().valueToTree(response);
+        assertEquals("https://example.org/thumbnail.jpg", json.get("image").get("url").asString());
+        assertEquals("Example creator", json.get("image").get("artist").asString());
+        assertEquals("CC BY 4.0", json.get("image").get("licenseName").asString());
+        assertEquals("https://example.org/wiki/File:Example.jpg", image.sourceUrl());
+        assertEquals(960, image.width());
+        assertTrue(response.sources().isEmpty());
     }
 }

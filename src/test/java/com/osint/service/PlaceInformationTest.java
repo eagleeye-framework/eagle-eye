@@ -69,6 +69,33 @@ class PlaceInformationTest {
     }
 
     @Test
+    void includesSharedImageWithPlainTextCreditsAndKeepsDescriptionOnImageFailure() {
+        configure("3177438", "preferred");
+        when(wikipedia.introduction(12)).thenReturn(Mono.just(json.readValue("""
+                {"query":{"pages":[{"pageid":12,"ns":0,"title":"Eboli",
+                 "extract":"An overview.","fullurl":"https://it.wikipedia.org/wiki/Eboli",
+                 "pageprops":{"wikibase_item":"Q123"},
+                 "pageimage":"Eboli.jpg","thumbnail":{"source":"https://upload.wikimedia.org/eboli.jpg",
+                 "width":960,"height":640}}]}}
+                """, WikipediaResponse.class)));
+        when(wikipedia.imageInfo("Eboli.jpg")).thenReturn(Mono.just(json.readValue("""
+                {"query":{"pages":[{"imageinfo":[{"descriptionurl":"https://commons.wikimedia.org/wiki/File:Eboli.jpg",
+                 "extmetadata":{"Artist":{"value":"<a href='https://example.org'>Jane &amp; John</a>"},
+                 "LicenseShortName":{"value":"CC BY-SA 4.0"},
+                 "LicenseUrl":{"value":"https://creativecommons.org/licenses/by-sa/4.0/"}}}]}]}}
+                """, WikipediaResponse.class)));
+        var result = service.retrievePlaceInformation("3177438", "it", null);
+        assertEquals("https://upload.wikimedia.org/eboli.jpg", result.image().url());
+        assertEquals("Jane & John", result.image().artist());
+        assertEquals("CC BY-SA 4.0", result.image().licenseName());
+        assertEquals(960, result.image().width());
+        when(wikipedia.imageInfo("Eboli.jpg")).thenReturn(Mono.error(new IllegalStateException("Unavailable")));
+        var withoutImage = service.retrievePlaceInformation("3177438", "it", null);
+        assertNull(withoutImage.image());
+        assertEquals("An overview.", withoutImage.sections().getFirst().text());
+    }
+
+    @Test
     void rejectsAnotherPlaceEvenWhenItExistsInTheRegistryAndIgnoresDeprecatedClaims() {
         configure("999", "normal");
         assertThrows(NoSuchElementException.class, () -> service.retrievePlaceInformation("3177438", "it", null));
