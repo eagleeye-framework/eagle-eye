@@ -194,7 +194,7 @@ class FeedControllerTest {
                             .countryCode("PL").placeType(com.osint.db.model.PlaceType.LOCALITY)
                             .latitude(49.8224).longitude(19.0469).build());
                 });
-        var service = new FeedService(repository, JsonMapper.builder().build(), new com.osint.service.PlaceService(places));
+        var service = new FeedService(repository, JsonMapper.builder().build(), com.osint.support.PlaceServices.withRepository(places));
         org.springframework.test.util.ReflectionTestUtils.setField(service, "locationRulesFile",
                 "docs/research/poland-event-location-rules.json");
         try (var context = new AnnotationConfigApplicationContext("com.osint.mapper")) {

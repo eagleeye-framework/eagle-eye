@@ -1,25 +1,28 @@
 package com.osint.service;
 
-import java.text.Normalizer;
-import java.util.List;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.Map;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
 import com.osint.db.model.Place;
 import com.osint.db.model.PlaceType;
 import com.osint.db.repository.PlaceRepository;
 import com.osint.geography.LocationRules;
-import com.osint.model.PlaceLookupResult;
 import com.osint.model.PlaceCoverage;
+import com.osint.model.PlaceInformation;
+import com.osint.mapper.WikipediaPlaceMapper;
+import com.osint.wikipedia.WikipediaProperties;
+import com.osint.wikidata.WikidataResponse;
+import java.time.Instant;
+import com.osint.model.PlaceLookupResult;
+import com.osint.wikidata.WikidataClient;
+import com.osint.wikidata.WikidataProperties;
+import com.osint.wikipedia.WikipediaClient;
+import com.osint.wikipedia.WikipediaResponse;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+
+import java.text.Normalizer;
+import java.util.*;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class PlaceService {
@@ -28,9 +31,21 @@ public class PlaceService {
             "(?<=[\\p{L}\\p{M}\\p{N}])" + WORD_SEPARATOR + "(?=[\\p{L}\\p{N}])");
 
     private final PlaceRepository repository;
+    private final WikipediaClient wikipediaClient;
+    private final WikidataClient wikidataClient;
+    private final WikidataProperties wikidataProperties;
+    private final WikipediaProperties wikipediaProperties;
+    private final WikipediaPlaceMapper placeMapper;
 
-    public PlaceService(PlaceRepository repository) {
+    public PlaceService(PlaceRepository repository, WikipediaClient client,
+                        WikidataClient wikidataClient, WikidataProperties wikidataProperties,
+                        WikipediaProperties wikipediaProperties, WikipediaPlaceMapper placeMapper) {
         this.repository = repository;
+        this.wikipediaClient = client;
+        this.wikidataClient = wikidataClient;
+        this.wikidataProperties = wikidataProperties;
+        this.wikipediaProperties = wikipediaProperties;
+        this.placeMapper = placeMapper;
     }
 
     /** Resolves imported names of any supported place type without inventing event geography. */
@@ -81,6 +96,8 @@ public class PlaceService {
         }).toList(), matches.size() > 20);
     }
 
+
+
     private List<Place> ancestors(Place place, Map<String, Optional<Place>> cache) {
         var result = new ArrayList<Place>();
         var visited = new HashSet<String>();
@@ -120,13 +137,83 @@ public class PlaceService {
 
     /** Prefers exact names and aliases, then tries common Polish spelling variants. */
     public List<Place> search(String keyword) {
+        return searchPlaces(keyword);
+    }
+
+    /** Runs on a worker thread: the selected registry ID must match the Wikipedia entity's GeoNames claim. */
+    public PlaceInformation retrievePlaceInformation(String placeId, String nationId, String language) {
+        if (placeId == null || !placeId.matches("[1-9][0-9]{0,19}")
+                || nationId == null || !nationId.matches("(?i)[a-z]{2}")) {
+            throw new IllegalArgumentException("Invalid place ID or country");
+        }
+        String edition = wikipediaProperties.defaultLanguage();
+        if (language != null && !edition.equalsIgnoreCase(language)) {
+            throw new IllegalArgumentException("Wikipedia language is not configured for this country");
+        }
+        var place = repository.findById(placeId)
+                .filter(candidate -> nationId.equalsIgnoreCase(candidate.countryCode()))
+                .orElseThrow(() -> new NoSuchElementException("Place not found in this country"));
+        var search = checkedWikipedia(wikipediaClient.search(place.name()).block());
+        if (search.query().search() == null) {
+            throw new IllegalStateException("Wikipedia returned an invalid search response");
+        }
+        for (var hit : search.query().search()) {
+            if (hit == null || hit.pageid() == null || !Integer.valueOf(0).equals(hit.ns())) continue;
+            var introduction = checkedWikipedia(wikipediaClient.introduction(hit.pageid()).block());
+            if (introduction.query().pages() == null) {
+                throw new IllegalStateException("Wikipedia returned an invalid page response");
+            }
+            for (var page : introduction.query().pages()) {
+                if (!usablePage(page) || !matchesPlace(page, place.geoId())) continue;
+                var source = placeMapper.toSource(page, edition, introduction.query().rightsinfo(), Instant.now());
+                var section = placeMapper.toIntroduction(page, List.of(source.id()));
+                return placeMapper.toInformation(place, edition, List.of(section), List.of(source));
+            }
+        }
+        throw new NoSuchElementException("No verified Wikipedia overview is available for this place");
+    }
+
+    private WikipediaResponse checkedWikipedia(WikipediaResponse response) {
+        if (response == null || response.error() != null || response.query() == null) {
+            throw new IllegalStateException("Wikipedia returned an invalid response");
+        }
+        return response;
+    }
+
+    private boolean usablePage(WikipediaResponse.Page page) {
+        return page != null && !Boolean.TRUE.equals(page.missing())
+                && Integer.valueOf(0).equals(page.ns()) && page.pageid() != null
+                && page.extract() != null && !page.extract().isBlank()
+                && page.pageprops() != null && !page.pageprops().containsKey("disambiguation");
+    }
+
+    private boolean matchesPlace(WikipediaResponse.Page page, String geoId) {
+        if (!(page.pageprops().get("wikibase_item") instanceof String item)
+                || !item.matches("Q[1-9][0-9]*")) return false;
+        var response = wikidataClient.getEntity(item).block();
+        if (response == null || response.entities() == null || response.entities().get(item) == null) {
+            throw new IllegalStateException("Wikidata returned an invalid entity response");
+        }
+        var entity = response.entities().get(item);
+        if ((entity.missing() != null && !entity.missing().isNull()) || entity.claims() == null) return false;
+        return entity.claims().getOrDefault(wikidataProperties.geonamesProperty(), List.of()).stream()
+                .filter(Objects::nonNull)
+                .filter(statement -> "normal".equals(statement.rank()) || "preferred".equals(statement.rank()))
+                .map(WikidataResponse.Statement::mainsnak).filter(Objects::nonNull)
+                .filter(snak -> "value".equals(snak.snaktype()))
+                .map(WikidataResponse.Snak::datavalue).filter(Objects::nonNull)
+                .filter(value -> "string".equals(value.type()) && value.value() != null && value.value().isString())
+                .anyMatch(value -> geoId.equals(value.value().asString()));
+    }
+
+    private List<Place> searchPlaces(String keyword){
         if (keyword == null || keyword.isBlank()) {
             throw new IllegalArgumentException("keyword must not be blank");
         }
         String name = Normalizer.normalize(keyword.strip(), Normalizer.Form.NFC);
         var matches = repository.searchByNameOrAliases(namePattern(name));
         var exact = matches.stream().filter(place -> name.equalsIgnoreCase(place.name())
-                || (place.aliases() != null && place.aliases().stream().anyMatch(name::equalsIgnoreCase)))
+                        || (place.aliases() != null && place.aliases().stream().anyMatch(name::equalsIgnoreCase)))
                 .toList();
         return exact.isEmpty() ? matches : exact;
     }

@@ -108,7 +108,7 @@ class LiveEventLocationTest {
                     assertEquals("findAllById", method.getName());
                     return List.of(candidates);
                 });
-        var service = new FeedService(null, JsonMapper.builder().build(), new PlaceService(repository));
+        var service = new FeedService(null, JsonMapper.builder().build(), com.osint.support.PlaceServices.withRepository(repository));
         ReflectionTestUtils.setField(service, "locationRulesFile", "docs/research/poland-event-location-rules.json");
         return service;
     }

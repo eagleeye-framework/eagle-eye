@@ -36,7 +36,7 @@ class PlaceLookupTest {
                     assertFalse(pattern.matcher("York.*\n").find());
                     return candidates;
                 });
-        assertEquals(candidates, new PlaceService(repository).search("York.*"));
+        assertEquals(candidates, com.osint.support.PlaceServices.withRepository(repository).search("York.*"));
     }
 
     @Test
@@ -55,7 +55,7 @@ class PlaceLookupTest {
                                             .anyMatch(alias -> pattern.matcher(alias).matches())))
                             .toList();
                 });
-        var service = new PlaceService(repository);
+        var service = com.osint.support.PlaceServices.withRepository(repository);
         assertEquals(List.of(city, competingSpelling), service.search("bielsko biala"));
         assertEquals(List.of(competingSpelling), service.search("Bielsko-Biala"));
         assertEquals(List.of(city), service.search("bielsku"));
@@ -83,7 +83,7 @@ class PlaceLookupTest {
                         feedQueries.incrementAndGet();
                         return Flux.just(entry);
                     });
-            var service = new FeedService(history, JsonMapper.builder().build(), new PlaceService(places));
+            var service = new FeedService(history, JsonMapper.builder().build(), com.osint.support.PlaceServices.withRepository(places));
             org.springframework.test.util.ReflectionTestUtils.setField(service, "locationRulesFile",
                     "docs/research/poland-event-location-rules.json");
             var results = service.searchFeeds(null, null, null, "York", 0, 20);
@@ -104,7 +104,7 @@ class PlaceLookupTest {
                 });
         var history = (FeedHistoryRepository) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{FeedHistoryRepository.class}, (proxy, method, args) -> Flux.empty());
-        var service = new FeedService(history, JsonMapper.builder().build(), new PlaceService(places));
+        var service = new FeedService(history, JsonMapper.builder().build(), com.osint.support.PlaceServices.withRepository(places));
         assertTrue(service.searchFeeds("pl", null, null, null, 0, 20)
                 .collectList().block(Duration.ofSeconds(5)).isEmpty());
     }

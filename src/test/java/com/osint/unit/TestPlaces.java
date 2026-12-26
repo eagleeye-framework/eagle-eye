@@ -16,6 +16,6 @@ final class TestPlaces {
                     }
                     return List.of();
                 });
-        return new PlaceService(repository);
+        return com.osint.support.PlaceServices.withRepository(repository);
     }
 }

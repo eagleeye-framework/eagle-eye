@@ -584,8 +584,8 @@ host-managed. See [the timeline contract](docs/contracts/feed-timeline.md).
 
 Timeline sorting buffers matching observations in memory. An indexed publication
 field and snapshot pagination remain future work; no migration is introduced here.
-`PlaceInformationApi` still only declares `/api/places/{placeId}/about` and its
-source-attributed DTO. Wikipedia content and the future enricher are not implemented.
+`GET /api/places/{placeId}/about?nationId=it` returns a verified Wikipedia overview
+with source attribution. The future enricher remains separate work.
 
 
 ### Timeline geographic markers
@@ -619,7 +619,7 @@ The wider candidate set is still fetched from Mongo once per nonempty response p
 no benchmark or test suite was run for this expansion. Performance under concurrent
 traffic remains an operator validation item.
 
-### Wikipedia place response groundwork
+### Wikipedia place information
 
 `eagle-eye.wikipedia` binds one instance-specific Action API `endpoint`,
 a country-based default language, User-Agent and timeout. The endpoint defaults
@@ -628,16 +628,32 @@ Optional settings are `EAGLE_EYE_WIKIPEDIA_ENDPOINT`,
 `EAGLE_EYE_WIKIPEDIA_DEFAULT_LANGUAGE`, `EAGLE_EYE_WIKIPEDIA_USER_AGENT` and
 `EAGLE_EYE_WIKIPEDIA_TIMEOUT`. Wikimedia's free public API needs no API key.
 
-`WikipediaClient` declares search and introductory-page retrieval methods.
+`WikipediaClient` implements search and introductory-page retrieval methods.
 `WikipediaResponse` maps `formatversion=2` search hits, page lists, URLs, revision
 IDs, extracts, page properties, coordinates, licence metadata and API errors.
-The interface awaits the owner's HTTP implementation. The About endpoint remains
-at its existing scaffold stage.
+The About endpoint resolves the selected GeoNames ID in the country registry,
+searches that instance's configured Wikipedia edition, and returns an overview
+only when the linked Wikidata entity has a matching GeoNames claim. Disambiguation
+pages, deprecated claims and results about other places are excluded. It supports
+countries, regions and cities; it never accepts merely finding another local ID.
+
+Example (through the Gateway):
+
+```bash
+curl 'http://127.0.0.1:9080/api/places/3177438/about?nationId=it'
+```
+
+The optional `language` must match the instance's configured edition. Invalid
+parameters return 400, an unknown place or missing verified overview returns 404,
+and provider failures return 502 from Eagle Eye (the Gateway reports upstream
+unavailability). Blocking registry/provider work runs on a bounded-elastic worker,
+not the WebFlux event loop. Overview is the only implemented content section;
+separate history, cultural facts and travel hints are not generated.
 
 Request defaults live in `application.yml` under `common-parameters`,
 `search-parameters` and `introduction-parameters`, bound by `WikipediaProperties`.
 These configure the JSON version, namespace, extracts and source metadata.
-The future caller combines common and operation parameters, supplying `srsearch`
+The client combines common and operation parameters, supplying `srsearch`
 for the place name or `pageids` for the selected article at request time.
 See [Search](https://www.mediawiki.org/wiki/API:Search),
 [TextExtracts](https://www.mediawiki.org/wiki/Extension:TextExtracts) and
@@ -682,8 +698,8 @@ markers remain in the returned DTO for the service to interpret.
 
 The configuration requests `wbgetentities` with `props=claims`; the client supplies
 `ids=<Q identifier>` at request time. `PlaceService` receives the client through
-constructor injection in the in-progress service implementation. The service owns
+constructor injection. The service owns
 claim/rank selection and comparison with `Place.geoId()`.
-Its place-information matching method is still being implemented. See
+The service verifies a normal or preferred GeoNames claim before mapping an overview. See
 [Wikibase API](https://www.mediawiki.org/wiki/Wikibase/API) and
 [Wikidata JSON format](https://www.wikidata.org/wiki/Wikidata:Data_formats).

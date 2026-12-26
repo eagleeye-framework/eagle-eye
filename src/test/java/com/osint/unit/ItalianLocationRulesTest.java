@@ -124,7 +124,7 @@ class ItalianLocationRulesTest {
                     return Flux.just(FeedHistoryEntry.builder().id("alias-report")
                             .rssItem(new RssItem("Incendio a " + name + ".", null, null, null, null)).build());
                 });
-        var service = new FeedService(history, mapper, new PlaceService(places));
+        var service = new FeedService(history, mapper, com.osint.support.PlaceServices.withRepository(places));
         ReflectionTestUtils.setField(service, "locationRulesFile", rulesPath);
         ReflectionTestUtils.setField(service, "locationRulesCountry", "it");
         return service;

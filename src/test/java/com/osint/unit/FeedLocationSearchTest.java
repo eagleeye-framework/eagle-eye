@@ -214,7 +214,7 @@ class FeedLocationSearchTest {
                     assertEquals(Sort.by(Sort.Direction.DESC, "collectedAt", "id"), pageable.getSort());
                     return Flux.fromIterable(observations);
                 });
-        var service = new FeedService(history, mapper, new PlaceService(places));
+        var service = new FeedService(history, mapper, com.osint.support.PlaceServices.withRepository(places));
         ReflectionTestUtils.setField(service, "locationRulesFile", "docs/research/poland-event-location-rules.json");
         return service;
     }

@@ -139,7 +139,7 @@ class FeedHistoryRepositoryIntegrationTest {
                         .placeType(PlaceType.LOCALITY).build());
         try {
             places.saveAll(records);
-            var service = new PlaceService(places);
+            var service = com.osint.support.PlaceServices.withRepository(places);
             var matches = service.search(keyword.toLowerCase(java.util.Locale.ROOT));
             assertEquals(java.util.Set.of("exact-" + suffix, "alias-" + suffix),
                     matches.stream().map(Place::geoId)

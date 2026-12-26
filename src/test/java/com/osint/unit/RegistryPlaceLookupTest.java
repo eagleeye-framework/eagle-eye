@@ -116,6 +116,6 @@ class RegistryPlaceLookupTest {
                     }
                     default -> throw new AssertionError(method.getName());
                 });
-        return new PlaceService(repository);
+        return com.osint.support.PlaceServices.withRepository(repository);
     }
 }
