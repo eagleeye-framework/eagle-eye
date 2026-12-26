@@ -12,4 +12,5 @@ public record WikipediaProperties(URI endpoint, String defaultLanguage,
                                   String userAgent, Duration timeout,
                                   Map<String, String> commonParameters,
                                   Map<String, String> searchParameters,
-                                  Map<String, String> introductionParameters, DataSize maxInMemorySize) { }
+                                  Map<String, String> introductionParameters, DataSize maxInMemorySize,
+                                  URI imageInfoEndpoint, Map<String, String> imageInfoParameters) { }

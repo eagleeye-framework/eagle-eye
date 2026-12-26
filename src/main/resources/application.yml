@@ -60,6 +60,7 @@ eagle-eye:
     user-agent: ${EAGLE_EYE_WIKIPEDIA_USER_AGENT:EagleEye/0.1 (+https://github.com/eagleeye-framework/eagle-eye)}
     timeout: ${EAGLE_EYE_WIKIPEDIA_TIMEOUT:5s}
     max-in-memory-size: ${EAGLE_EYE_WIKIPEDIA_MAX_IN_MEMORY_SIZE:2MB}
+    image-info-endpoint: ${EAGLE_EYE_WIKIPEDIA_IMAGE_INFO_ENDPOINT:https://commons.wikimedia.org/w/api.php}
     common-parameters:
       action: query
       format: json
@@ -68,12 +69,20 @@ eagle-eye:
       list: search
       srnamespace: "0"
     introduction-parameters:
-      prop: extracts|info|pageprops|coordinates
+      prop: extracts|info|pageprops|coordinates|pageimages
       explaintext: "1"
       exsectionformat: plain
       inprop: url
       meta: siteinfo
       siprop: rightsinfo
+      piprop: thumbnail|name
+      pithumbsize: "960"
+      pilicense: free
+    image-info-parameters:
+      prop: imageinfo
+      iiprop: url|size|mime|extmetadata
+      iiextmetadatalanguage: ${eagle-eye.wikipedia.default-language}
+      iiextmetadatafilter: ObjectName|ImageDescription|Artist|Credit|Attribution|LicenseShortName|LicenseUrl|UsageTerms|AttributionRequired
 
   wikidata:
     endpoint: ${EAGLE_EYE_WIKIDATA_ENDPOINT:https://www.wikidata.org/w/api.php}

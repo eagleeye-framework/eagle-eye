@@ -8,7 +8,9 @@
       "type": "DESCRIPTION",
       "title": "Description",
       "text": "<full plain-text content from the verified Wikipedia article>",
-      "sourceIds": ["wikipedia:it:<pageId>"]
+      "sourceIds": [
+        "wikipedia:it:<pageId>"
+      ]
     }
   ],
   "sources": [
@@ -24,5 +26,18 @@
       "licenseUrl": "<licence URL supplied by Wikipedia>",
       "retrievedAt": "2026-12-25T10:00:00Z"
     }
-  ]
+  ],
+  "image": {
+    "url": "<thumbnail URL returned by Wikipedia>",
+    "fileName": "<pageimage filename>",
+    "altText": "<plain-text image description>",
+    "width": 960,
+    "height": 640,
+    "sourceUrl": "<image file description-page URL>",
+    "artist": "<plain-text creator>",
+    "credit": "<plain-text credit>",
+    "attributionText": "<plain-text image attribution>",
+    "licenseName": "<image licence name>",
+    "licenseUrl": "<image licence URL>"
+  }
 }

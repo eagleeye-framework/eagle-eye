@@ -723,3 +723,39 @@ env file and forwarded by Compose. The controller cancels the worker subscriptio
 on expiry and returns 504. Individual Wikipedia/Wikidata timeouts remain 5 seconds.
 The companion Gateway allows 60 seconds for About only, and the frontend and its
 Nginx proxy allow 65 seconds. News timeouts are unchanged.
+
+
+### Wikipedia image metadata groundwork
+
+The existing article request includes `pageimages`, requesting a free-image
+thumbnail (up to 960 pixels wide) and its filename. `WikipediaResponse.Page`
+maps optional `thumbnail` URL/dimensions and `pageimage`; places without an image
+leave those fields absent.
+
+`eagle-eye.wikipedia.image-info-endpoint` defaults to
+`https://commons.wikimedia.org/w/api.php` and binds to `imageInfoEndpoint()`.
+Override it with `EAGLE_EYE_WIKIPEDIA_IMAGE_INFO_ENDPOINT` in the country env file;
+Compose forwards the setting. The `image-info-parameters` map configures
+`imageinfo` URL, dimensions, MIME type and extended metadata, including artist,
+credit, attribution and licence information. `WikipediaClient.imageInfo(fileName)` combines the common
+parameters with these settings, encodes the supplied bare filename as
+`titles=File:<pageimage>`, and applies the configured User-Agent, response buffer
+and timeout. HTTP and decoding failures propagate; API error fields remain in
+the response for the caller to handle.
+`WikipediaResponse` also maps file responses and raw extended-metadata values,
+which may contain HTML.
+
+PlaceInformation exposes an optional `image` record with a thumbnail URL, filename,
+plain-text alternative description, dimensions, file source URL, artist, credit,
+attribution and image licence. `WikipediaPlaceMapper.toImage(...)` projects these
+fields from the thumbnail, file information and caller-prepared plain-text credits.
+The five-argument `toInformation(..., image)` includes it in the API response; the
+existing four-argument overload supplies a null image.
+
+PlaceService retrieves Commons metadata for the verified article's image filename,
+converts credit markup to plain text, and supplies the mapped image in its response.
+Missing images, missing metadata or image-provider failures leave the description
+available without an image. Files absent from Commons and explicitly local files
+are omitted. The frontend renders the optional image and attribution
+in the About window and hides broken images. The image's
+metadata remains separate from the article's source/licence information.

@@ -165,12 +165,41 @@ public class PlaceService {
             }
             for (var page : introduction.query().pages()) {
                 if (!usablePage(page) || !matchesPlace(page, place)) continue;
+                var image = retrievePlaceImage(page);
                 var source = placeMapper.toSource(page, edition, introduction.query().rightsinfo(), Instant.now());
                 var section = placeMapper.toDescription(page, List.of(source.id()));
-                return placeMapper.toInformation(place, edition, List.of(section), List.of(source));
+                return placeMapper.toInformation(place, edition, List.of(section), List.of(source), image);
             }
         }
         throw new NoSuchElementException("No verified Wikipedia description is available for this place");
+    }
+
+    private PlaceInformation.Image retrievePlaceImage(WikipediaResponse.Page page) {
+        if (page.thumbnail() == null || page.thumbnail().source() == null
+                || page.thumbnail().source().isBlank() || page.pageimage() == null
+                || page.pageimage().isBlank() || "local".equals(page.imagerepository())) return null;
+        // Image metadata is optional; its absence must not hide a verified description.
+        var response = wikipediaClient.imageInfo(page.pageimage()).onErrorComplete().block();
+        if (response == null || response.error() != null || response.query() == null
+                || response.query().pages() == null) return null;
+        var file = response.query().pages().stream().filter(Objects::nonNull)
+                .filter(candidate -> !Boolean.TRUE.equals(candidate.missing()))
+                .filter(candidate -> candidate.imageinfo() != null)
+                .flatMap(candidate -> candidate.imageinfo().stream()).filter(Objects::nonNull)
+                .findFirst().orElse(null);
+        if (file == null) return null;
+        return placeMapper.toImage(page.thumbnail(), page.pageimage(), page.title(), file,
+                imageMetadata(file, "Artist"), imageMetadata(file, "Credit"),
+                imageMetadata(file, "Attribution"), imageMetadata(file, "LicenseShortName"),
+                imageMetadata(file, "LicenseUrl"));
+    }
+
+    private String imageMetadata(WikipediaResponse.ImageInfo file, String key) {
+        var metadata = file.extmetadata() == null ? null : file.extmetadata().get(key);
+        if (metadata == null || metadata.value() == null) return null;
+        var text = org.springframework.web.util.HtmlUtils.htmlUnescape(
+                metadata.value().replaceAll("<[^>]*>", " ")).replaceAll("[\\s\\p{Zs}]+", " ").strip();
+        return text.isEmpty() ? null : text;
     }
 
     private WikipediaResponse checkedWikipedia(WikipediaResponse response) {
