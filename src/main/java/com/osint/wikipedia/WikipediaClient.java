@@ -1,6 +1,5 @@
 package com.osint.wikipedia;
 
-import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -8,15 +7,21 @@ import org.springframework.web.util.UriComponentsBuilder;
 import reactor.core.publisher.Mono;
 
 @Component
-@AllArgsConstructor
 public class WikipediaClient {
 
-    private final WebClient.Builder webClient;
+    private final WebClient webClient;
     private final WikipediaProperties prop;
+
+    public WikipediaClient(WebClient.Builder builder, WikipediaProperties prop) {
+        this.webClient = builder.clone()
+                .codecs(codecs -> codecs.defaultCodecs()
+                        .maxInMemorySize(Math.toIntExact(prop.maxInMemorySize().toBytes())))
+                .build();
+        this.prop = prop;
+    }
 
     public Mono<WikipediaResponse> search(String query){
         return webClient
-                .build()
                 .get()
                 .uri(UriComponentsBuilder.fromUri(prop.endpoint())
                         .queryParams(MultiValueMap.fromSingleValue(prop.commonParameters()))
@@ -33,7 +38,6 @@ public class WikipediaClient {
 
     public Mono<WikipediaResponse> introduction(long pageId) {
         return webClient
-                .build()
                 .get()
                 .uri(UriComponentsBuilder.fromUri(prop.endpoint())
                         .queryParams(MultiValueMap.fromSingleValue(prop.commonParameters()))

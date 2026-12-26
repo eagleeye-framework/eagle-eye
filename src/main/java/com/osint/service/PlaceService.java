@@ -166,11 +166,11 @@ public class PlaceService {
             for (var page : introduction.query().pages()) {
                 if (!usablePage(page) || !matchesPlace(page, place)) continue;
                 var source = placeMapper.toSource(page, edition, introduction.query().rightsinfo(), Instant.now());
-                var section = placeMapper.toIntroduction(page, List.of(source.id()));
+                var section = placeMapper.toDescription(page, List.of(source.id()));
                 return placeMapper.toInformation(place, edition, List.of(section), List.of(source));
             }
         }
-        throw new NoSuchElementException("No verified Wikipedia overview is available for this place");
+        throw new NoSuchElementException("No verified Wikipedia description is available for this place");
     }
 
     private WikipediaResponse checkedWikipedia(WikipediaResponse response) {

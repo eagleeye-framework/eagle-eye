@@ -59,6 +59,7 @@ eagle-eye:
     endpoint: ${EAGLE_EYE_WIKIPEDIA_ENDPOINT:https://${eagle-eye.wikipedia.default-language}.wikipedia.org/w/api.php}
     user-agent: ${EAGLE_EYE_WIKIPEDIA_USER_AGENT:EagleEye/0.1 (+https://github.com/eagleeye-framework/eagle-eye)}
     timeout: ${EAGLE_EYE_WIKIPEDIA_TIMEOUT:5s}
+    max-in-memory-size: ${EAGLE_EYE_WIKIPEDIA_MAX_IN_MEMORY_SIZE:2MB}
     common-parameters:
       action: query
       format: json
@@ -68,8 +69,8 @@ eagle-eye:
       srnamespace: "0"
     introduction-parameters:
       prop: extracts|info|pageprops|coordinates
-      exintro: "1"
       explaintext: "1"
+      exsectionformat: plain
       inprop: url
       meta: siteinfo
       siprop: rightsinfo

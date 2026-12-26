@@ -14,7 +14,7 @@ public record WikipediaResponse(Query query, ApiError error,
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record SearchHit(Long pageid, Integer ns, String title, String snippet) { }
 
-    /** extract requires explaintext=1 and exintro=1 for the introductory section. */
+    /** extract contains full plain-text article content when explaintext=1 and exintro is omitted. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Page(Long pageid, Integer ns, String title, String fullurl, Long lastrevid,
                        String extract, Boolean missing, Map<String, Object> pageprops,

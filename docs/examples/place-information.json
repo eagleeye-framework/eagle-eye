@@ -5,9 +5,9 @@
   "language": "it",
   "sections": [
     {
-      "type": "INTRODUCTION",
-      "title": "Overview",
-      "text": "<plain-text introduction from the selected Wikipedia article>",
+      "type": "DESCRIPTION",
+      "title": "Description",
+      "text": "<full plain-text content from the verified Wikipedia article>",
       "sourceIds": ["wikipedia:it:<pageId>"]
     }
   ],

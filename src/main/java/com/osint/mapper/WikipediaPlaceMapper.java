@@ -22,11 +22,11 @@ public interface WikipediaPlaceMapper {
     PlaceInformation toInformation(Place place, String language, List<PlaceInformation.Section> sections,
                                     List<PlaceInformation.Source> sources);
 
-    @Mapping(target = "type", constant = "INTRODUCTION")
-    @Mapping(target = "title", constant = "Overview")
+    @Mapping(target = "type", constant = "DESCRIPTION")
+    @Mapping(target = "title", constant = "Description")
     @Mapping(target = "text", source = "page.extract")
     @Mapping(target = "sourceIds", source = "sourceIds")
-    PlaceInformation.Section toIntroduction(WikipediaResponse.Page page, List<String> sourceIds);
+    PlaceInformation.Section toDescription(WikipediaResponse.Page page, List<String> sourceIds);
 
     @Mapping(target = "id", expression = "java(\"wikipedia:\" + language + \":\" + page.pageid())")
     @Mapping(target = "provider", constant = "Wikipedia")
