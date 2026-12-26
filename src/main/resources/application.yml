@@ -51,6 +51,9 @@ eagle-eye:
     history-collection: ${EAGLE_EYE_MONGO_COLLECTION:feed_history_pl}
     places-collection: ${EAGLE_EYE_MONGO_PLACES_COLLECTION:locations_pl}
 
+  place-information:
+    timeout: ${EAGLE_EYE_PLACE_INFORMATION_TIMEOUT:55s}
+
   wikipedia:
     default-language: ${EAGLE_EYE_WIKIPEDIA_DEFAULT_LANGUAGE:${EAGLE_EYE_NATION_ID:pl}}
     endpoint: ${EAGLE_EYE_WIKIPEDIA_ENDPOINT:https://${eagle-eye.wikipedia.default-language}.wikipedia.org/w/api.php}

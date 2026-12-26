@@ -705,3 +705,11 @@ claim/rank selection and comparison with `Place.geoId()`.
 The service verifies a normal or preferred GeoNames claim before mapping an overview. See
 [Wikibase API](https://www.mediawiki.org/wiki/Wikibase/API) and
 [Wikidata JSON format](https://www.wikidata.org/wiki/Wikidata:Data_formats).
+
+
+About requests have an overall `eagle-eye.place-information.timeout` deadline of
+55 seconds, configured with `EAGLE_EYE_PLACE_INFORMATION_TIMEOUT` in each country
+env file and forwarded by Compose. The controller cancels the worker subscription
+on expiry and returns 504. Individual Wikipedia/Wikidata timeouts remain 5 seconds.
+The companion Gateway allows 60 seconds for About only, and the frontend and its
+Nginx proxy allow 65 seconds. News timeouts are unchanged.
