@@ -1,4 +1,4 @@
-package com.osint.unit;
+package com.osint.geography;
 
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.model.Place;

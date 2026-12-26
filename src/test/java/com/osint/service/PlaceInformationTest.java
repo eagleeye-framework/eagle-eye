@@ -1,4 +1,4 @@
-package com.osint.unit;
+package com.osint.service;
 
 import com.osint.api.PlaceInformationController;
 import com.osint.db.model.Place;
@@ -14,6 +14,7 @@ import com.osint.wikipedia.WikipediaProperties;
 import com.osint.wikipedia.WikipediaResponse;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.List;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -91,5 +92,47 @@ class PlaceInformationTest {
         when(wikipedia.search("Eboli")).thenReturn(Mono.error(new IllegalStateException("Provider unavailable")));
         client.get().uri("/api/places/3177438/about?nationId=it").exchange().expectStatus().isEqualTo(502);
         client.get().uri("/api/places/3177438/about?nationId=pl").exchange().expectStatus().isBadRequest();
+    }
+
+    @Test
+    void acceptsAMatchingMunicipalityButKeepsTheSelectedCityIdentity() {
+        configureMunicipality("Eboli", null, "  EBOLI\u00a0", null);
+        var result = service.retrievePlaceInformation("3177438", "it", null);
+        assertEquals("3177438", result.placeId());
+        assertEquals("Eboli", result.name());
+    }
+
+    @Test
+    void acceptsAnExactSharedAliasAfterUnicodeCaseAndWhitespaceNormalization() {
+        configureMunicipality("Eboli", List.of("Città di Eboli"), "Comune di Eboli",
+                List.of("CITTA\u0300\u00a0DI\tEBOLI"));
+        assertEquals("3177438", service.retrievePlaceInformation("3177438", "it", null).placeId());
+    }
+
+    @Test
+    void rejectsAnotherLocalityWithinTheMunicipalityAndSubstringMatches() {
+        configureMunicipality("Village X", null, "Eboli", null);
+        assertThrows(NoSuchElementException.class, () -> service.retrievePlaceInformation("3177438", "it", null));
+        configureMunicipality("Eboli Nord", null, "Eboli", null);
+        assertThrows(NoSuchElementException.class, () -> service.retrievePlaceInformation("3177438", "it", null));
+    }
+
+    @Test
+    void doesNotTreatBlankAliasesAsASharedName() {
+        configureMunicipality("Village X", List.of(" "), "Eboli", List.of("\t"));
+        assertThrows(NoSuchElementException.class, () -> service.retrievePlaceInformation("3177438", "it", null));
+    }
+
+    private void configureMunicipality(String localityName, List<String> localityAliases,
+                                       String municipalityName, List<String> municipalityAliases) {
+        configure("6541807", "normal");
+        var search = wikipedia.search("Eboli");
+        when(wikipedia.search(localityName)).thenReturn(search);
+        when(places.findById("3177438")).thenReturn(Optional.of(Place.builder().geoId("3177438")
+                .name(localityName).aliases(localityAliases).countryCode("IT").placeType(PlaceType.LOCALITY)
+                .parentGeoId("6541807").build()));
+        when(places.findById("6541807")).thenReturn(Optional.of(Place.builder().geoId("6541807")
+                .name(municipalityName).aliases(municipalityAliases).countryCode("IT")
+                .placeType(PlaceType.MUNICIPALITY).build()));
     }
 }

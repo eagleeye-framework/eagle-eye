@@ -113,7 +113,7 @@ public class PlaceService {
     }
 
     /** Bounded candidate set; no full-country locality or alias index is loaded. */
-    List<Place> markerCandidates(LocationRules rules) {
+    public List<Place> markerCandidates(LocationRules rules) {
         if (rules.localityAliases().isEmpty()) return List.of();
         return repository.findAllById(rules.localityAliases().keySet()).stream()
                 .filter(place -> place.placeType() == PlaceType.LOCALITY)
@@ -121,7 +121,7 @@ public class PlaceService {
                 .toList();
     }
 
-    PlaceCoverage coverage(LocationRules rules, String source) {
+    public PlaceCoverage coverage(LocationRules rules, String source) {
         var places = markerCandidates(rules);
         var imported = places.stream().map(Place::geoId).collect(Collectors.toSet());
         var missing = rules.localityAliases().keySet().stream()
@@ -164,7 +164,7 @@ public class PlaceService {
                 throw new IllegalStateException("Wikipedia returned an invalid page response");
             }
             for (var page : introduction.query().pages()) {
-                if (!usablePage(page) || !matchesPlace(page, place.geoId())) continue;
+                if (!usablePage(page) || !matchesPlace(page, place)) continue;
                 var source = placeMapper.toSource(page, edition, introduction.query().rightsinfo(), Instant.now());
                 var section = placeMapper.toIntroduction(page, List.of(source.id()));
                 return placeMapper.toInformation(place, edition, List.of(section), List.of(source));
@@ -187,7 +187,7 @@ public class PlaceService {
                 && page.pageprops() != null && !page.pageprops().containsKey("disambiguation");
     }
 
-    private boolean matchesPlace(WikipediaResponse.Page page, String geoId) {
+    private boolean matchesPlace(WikipediaResponse.Page page, Place place) {
         if (!(page.pageprops().get("wikibase_item") instanceof String item)
                 || !item.matches("Q[1-9][0-9]*")) return false;
         var response = wikidataClient.getEntity(item).block();
@@ -196,6 +196,16 @@ public class PlaceService {
         }
         var entity = response.entities().get(item);
         if ((entity.missing() != null && !entity.missing().isNull()) || entity.claims() == null) return false;
+        if(isGeoIdMatch(entity, place)){
+            return true;
+        } else {
+            return isParentIdMatch(entity, place);
+        }
+    }
+
+    private boolean isParentIdMatch(WikidataResponse.Entity entity, Place place){
+        var municipality = findMunicipalityParent(place)
+                .filter(parent -> sharesPlaceName(place, parent));
         return entity.claims().getOrDefault(wikidataProperties.geonamesProperty(), List.of()).stream()
                 .filter(Objects::nonNull)
                 .filter(statement -> "normal".equals(statement.rank()) || "preferred".equals(statement.rank()))
@@ -203,7 +213,46 @@ public class PlaceService {
                 .filter(snak -> "value".equals(snak.snaktype()))
                 .map(WikidataResponse.Snak::datavalue).filter(Objects::nonNull)
                 .filter(value -> "string".equals(value.type()) && value.value() != null && value.value().isString())
-                .anyMatch(value -> geoId.equals(value.value().asString()));
+                .anyMatch(value -> municipality
+                        .stream()
+                        .anyMatch(location -> location.geoId().equals(value.value().asString())));
+    }
+
+    private boolean isGeoIdMatch(WikidataResponse.Entity entity, Place place){
+        return entity.claims().getOrDefault(wikidataProperties.geonamesProperty(), List.of()).stream()
+                .filter(Objects::nonNull)
+                .filter(statement -> "normal".equals(statement.rank()) || "preferred".equals(statement.rank()))
+                .map(WikidataResponse.Statement::mainsnak).filter(Objects::nonNull)
+                .filter(snak -> "value".equals(snak.snaktype()))
+                .map(WikidataResponse.Snak::datavalue).filter(Objects::nonNull)
+                .filter(value -> "string".equals(value.type()) && value.value() != null && value.value().isString())
+                .anyMatch(value -> place.geoId().equals(value.value().asString()));
+    }
+
+    private Optional<Place> findMunicipalityParent(Place place) {
+        if (place.placeType() == PlaceType.LOCALITY && place.parentGeoId() != null
+                && !place.parentGeoId().isBlank()) {
+            var checkedPlace = repository.findById(place.parentGeoId());
+            return checkedPlace
+                    .filter(location -> location.placeType() == PlaceType.MUNICIPALITY
+                            && location.countryCode().equals(place.countryCode()));
+        }
+        return Optional.empty();
+    }
+
+    private boolean sharesPlaceName(Place locality, Place municipality) {
+        var localityNames = normalizedPlaceNames(locality);
+        return normalizedPlaceNames(municipality).stream().anyMatch(localityNames::contains);
+    }
+
+    private Set<String> normalizedPlaceNames(Place place) {
+        return Stream.concat(Stream.of(place.name()),
+                        place.aliases() == null ? Stream.<String>empty() : place.aliases().stream())
+                .filter(Objects::nonNull)
+                .map(name -> Normalizer.normalize(name, Normalizer.Form.NFC)
+                        .replaceAll("[\\s\\p{Zs}]+", " ").strip().toLowerCase(Locale.ROOT))
+                .filter(name -> !name.isEmpty())
+                .collect(Collectors.toSet());
     }
 
     private List<Place> searchPlaces(String keyword){

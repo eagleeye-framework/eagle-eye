@@ -1,4 +1,4 @@
-package com.osint.unit;
+package com.osint.service;
 
 import com.osint.db.model.Place;
 import com.osint.db.model.PlaceType;

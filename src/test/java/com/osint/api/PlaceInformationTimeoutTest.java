@@ -1,4 +1,4 @@
-package com.osint.unit;
+package com.osint.api;
 
 import com.osint.api.PlaceInformationController;
 import com.osint.service.PlaceService;

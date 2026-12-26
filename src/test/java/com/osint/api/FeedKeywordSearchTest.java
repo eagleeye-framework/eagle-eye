@@ -1,5 +1,6 @@
-package com.osint.unit;
+package com.osint.api;
 
+import com.osint.support.TestPlaces;
 import com.osint.api.FeedController;
 import com.osint.db.model.FeedHistoryEntry;
 import com.osint.db.repository.FeedHistoryRepository;
