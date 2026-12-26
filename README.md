@@ -629,6 +629,8 @@ Optional settings are `EAGLE_EYE_WIKIPEDIA_ENDPOINT`,
 `EAGLE_EYE_WIKIPEDIA_TIMEOUT`. Wikimedia's free public API needs no API key.
 
 `WikipediaClient` implements search and introductory-page retrieval methods.
+The Boot-managed WebClient starter supplies the injected `WebClient.Builder`
+in web and non-web application contexts.
 `WikipediaResponse` maps `formatversion=2` search hits, page lists, URLs, revision
 IDs, extracts, page properties, coordinates, licence metadata and API errors.
 The About endpoint resolves the selected GeoNames ID in the country registry,
